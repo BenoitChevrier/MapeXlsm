@@ -1,0 +1,221 @@
+MapeXlsm
+Copyright (c) B. Chevrier
+Licensed under the MapeXlsm License 1.0 (see LICENSE, or https://mapexlsm.fr/licence).
+
+Required Notice: Copyright B. Chevrier (https://github.com/BenoitChevrier/MapeXlsm)
+
+This product includes the third-party software, map data and reference data
+listed below.
+
+================================================================================
+VBA-Dictionary   (vendored as the `gpcDictionary` class)
+================================================================================
+A drop-in replacement for Scripting.Dictionary, notably on macOS where
+Scripting.Dictionary is unavailable.
+
+  Author  : Tim Hall <tim.hall.engr@gmail.com>
+  Source  : https://github.com/VBA-tools/VBA-Dictionary
+  License : MIT
+
+  MIT License
+
+  Copyright (c) 2020 Tim Hall
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+================================================================================
+Map data shipped in MapeXlsm_Sources.xlsx
+================================================================================
+The map sources derive from third-party geographic datasets, each under its own
+license, independent of the license of MapeXlsm. Each source records its
+provider, attribution and license in its parameters, and prints them in the
+credits box of every map drawn from it. Maps produced from these sources must
+respect the terms below.
+
+Natural Earth
+  Sources : world maps (equirectangular, Mollweide, LAEA North and South, six
+            orthographic views) ; countries and subdivisions ; Africa, North
+            and Central America, South America, Asia, Oceania, Antarctica
+            (LAEA) ; Europe (orthographic) ; Germany (Laender) ; on the
+            metropolitan France NUTS map, Guernsey, Jersey and the lakes
+            drawn as a backdrop ; on the Italy map, the neighbouring
+            countries drawn as a backdrop
+  Data    : https://www.naturalearthdata.com (vector data v5.1.1 ; lakes at
+            1:10m, v5.0.0), fetched from the tag v5.1.1 of
+            https://github.com/nvkelso/natural-earth-vector
+  License : public domain
+  Credit  : "Made with Natural Earth" (appreciated, not required)
+
+EuroGlobalMap 2026 (Open Maps For Europe)
+  Sources : Europe, NUTS 2024 (levels 0 and 2 ; levels 0 to 3) ; Austria
+            (Bundeslaender) ; Switzerland (cantons) ; metropolitan France
+            (NUTS 2024 regions)
+  Data    : https://www.mapsforeurope.org/datasets/euro-global-map
+  License : EuroGeographics Open Data Licence
+  Credit  : "(c) EuroGeographics 2026." (required)
+
+IGN ADMIN EXPRESS COG 3.2, edition 2024-02-22
+  Sources : metropolitan France (regions, departments, communes)
+  Data    : https://data.geopf.fr (ADMIN-EXPRESS-COG)
+  License : Licence Ouverte / Open Licence 2.0 (Etalab)
+  Credit  : "(c) IGN" (required)
+
+ISTAT, Confini delle unita amministrative a fini statistici, 1 January 2026
+  Sources : Italy (provinces and equivalent units, generalised version)
+  Data    : https://www.istat.it/it/archivio/222527
+  License : Creative Commons Attribution 4.0 International (CC BY 4.0),
+            https://creativecommons.org/licenses/by/4.0/
+  Credit  : "Fonte: ISTAT" (required)
+  Changes : the boundaries are simplified (500 m) and reprojected (LAEA,
+            EPSG:3035) ; San Marino and Vatican City are taken from the holes
+            of the Italian outline and drawn as a backdrop
+
+Wikimedia Commons base maps
+  Both files below are in the public domain ; each file page states its
+  authors.
+  Pages : https://commons.wikimedia.org/wiki/File:<file name>
+
+  Changes made by B. Chevrier in 2026 for MapeXlsm : the outlines were copied
+  from the SVG into a MapeXlsm source sheet, where they are drawn as Excel
+  shapes ; the source was georeferenced by an affine fit ; each outline
+  carries a country code. When drawing, MapeXlsm may leave out slivers and
+  pieces too small to be seen.
+
+  - World, Robinson projection : BlankMap-World.svg
+      Author  : Canuckguy and many others (see the file history)
+      Based on: the CIA World Factbook political world map (2005)
+      License : public domain
+  - Northern hemisphere, orthographic : France_(orthographic_projection).svg
+      Authors : Damouns, Ssolbergj
+      Based on: Natural Earth countries, 1:110m
+      License : public domain
+
+Disputed borders : the shipped outlines follow those of the original provider
+and imply no position.
+
+================================================================================
+Reference data shipped in MapeXlsm_References.xlsx
+================================================================================
+The reference library holds the official code lists the add-in checks the map
+sources against, and the names of territories, groups and place types in the
+interface languages. Each code list derives from a third-party nomenclature,
+under its own license, independent of the license of MapeXlsm : MapeXlsm puts
+no further restriction on these data. Each code-list sheet records its issuer,
+source, license and edition in its first rows.
+
+ISO 3166 codes (sheet Codes_ISO)
+  Data    : Wikidata, properties P297, P298 and P300, query of 2026-09-17
+  License : CC0 1.0 (public domain dedication)
+  Names   : the country names in the language columns, here and in
+            Codes_Eurostat, come from the NAME_<language> fields of Natural
+            Earth (public domain) and from the Wikidata labels (CC0 1.0)
+
+Eurostat, NUTS 2024 classification (sheet Codes_Eurostat)
+  Data    : https://ec.europa.eu/eurostat/web/nuts (NUTS2021-NUTS2024.xlsx)
+  License : Eurostat re-use policy, commercial use included
+  Credit  : "Source: Eurostat" (required)
+
+Insee, Code officiel geographique au 1er janvier 2026 (sheet Codes_Insee)
+  Data    : https://www.insee.fr (COG 2026)
+  License : Licence Ouverte / Open Licence 2.0 (Etalab)
+  Credit  : "Source : Insee, Code officiel geographique 2026" (required)
+
+Natural Earth (sheet Codes_NaturalEarth)
+  Data    : the iso_3166_2 field of ne_10m_admin_1_states_provinces, 5.1.1
+  License : public domain
+
+EuroGlobalMap 2026 (sheets Codes_BFS and Codes_StatAustria)
+  Data    : the numbers of the Swiss cantons and of the Austrian Laender, as
+            EuroGlobalMap carries them
+  License : EuroGeographics Open Data Licence
+  Credit  : "(c) EuroGeographics 2026." (required)
+
+ISTAT (sheet Codes_Istat)
+  Data    : ISTAT, Elenco dei comuni italiani al 21 febbraio 2026,
+            https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/
+  License : Creative Commons Attribution 4.0 International (CC BY 4.0),
+            https://creativecommons.org/licenses/by/4.0/
+  Credit  : "Fonte: ISTAT" (required)
+  Changes : codes and labels are copied as published ; a bilingual label is
+            also split into its Italian name and its German or French name,
+            each in its language column
+
+Unicode CLDR (sheet Maps_Taxonomy_i18n)
+  The names of the continents and of the UN M49 sub-regions in the interface
+  languages derive from the Unicode Common Locale Data Repository, read through
+  the Python package Babel ; the Bulgarian and Greek names are transliterated
+  into the Latin alphabet.
+  License : Unicode License v3
+
+  UNICODE LICENSE V3
+
+  COPYRIGHT AND PERMISSION NOTICE
+
+  Copyright (c) 2004-2025 Unicode, Inc.
+
+  NOTICE TO USER: Carefully read the following legal agreement. BY
+  DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+  SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+  TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+  DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of data files and any associated documentation (the "Data Files") or
+  software and any associated documentation (the "Software") to deal in the
+  Data Files or Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, and/or sell
+  copies of the Data Files or Software, and to permit persons to whom the
+  Data Files or Software are furnished to do so, provided that either (a)
+  this copyright and permission notice appear with all copies of the Data
+  Files or Software, or (b) this copyright and permission notice appear in
+  associated Documentation.
+
+  THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+  KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+  THIRD PARTY RIGHTS.
+
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+  BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+  OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+  WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+  ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+  FILES OR SOFTWARE.
+
+  Except as contained in this notice, the name of a copyright holder shall
+  not be used in advertising or otherwise to promote the sale, use or other
+  dealings in these Data Files or Software without prior written
+  authorization of the copyright holder.
+
+  SPDX-License-Identifier: Unicode-3.0
+
+================================================================================
+Original components
+================================================================================
+The generic containers gpcTreeView / gpcTreeNode / gpcTreeNodeUI, gpcTable and
+gpcSortableList are original work by the author (no third-party attribution).
+
+================================================================================
+Trademarks
+================================================================================
+MapeXlsm is not affiliated with, endorsed by, or sponsored by Microsoft Corporation.
+Microsoft and Excel are trademarks of Microsoft Corporation ; the ".xlsm" extension
+denotes Microsoft's Excel Macro-Enabled Workbook format. These names are used only to
+describe compatibility (nominative use). All other trademarks are the property of their
+respective owners.

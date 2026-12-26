@@ -1,0 +1,278 @@
+Required Notice: Copyright B. Chevrier (https://github.com/BenoitChevrier/MapeXlsm)
+
+# MapeXlsm License 1.0
+
+<https://mapexlsm.fr/licence>
+
+This text is derived from the PolyForm Noncommercial License 1.0.0
+and keeps most of its clauses unchanged. It is a modified text.
+It is not the PolyForm Noncommercial License, it is not published
+by the PolyForm project, and the PolyForm project does not endorse
+it.
+
+## Acceptance
+
+In order to get any license under these terms, you must agree
+to them as both strict obligations and conditions to all
+your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the
+software to do everything you might do with the software
+that would otherwise infringe the licensor's copyright
+in it for any permitted purpose.  However, you may
+only distribute the software according to [Distribution
+License](#distribution-license) and make changes or new works
+based on the software according to [Changes and New Works
+License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license
+to distribute copies of the software.  Your license
+to distribute covers distributing the software with
+changes and new works permitted by [Changes and New Works
+License](#changes-and-new-works-license).
+
+Distributing a copy of the software does not give the person
+who receives it any license beyond these terms.  In
+particular, it gives them no license for institutional use or
+commercial use.  Anyone who needs either must obtain a
+separate license from the licensor, whoever gave them their
+copy.
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of
+the software from you also gets a copy of these terms or the
+URL for them above, as well as copies of any plain-text lines
+beginning with `Required Notice:` that the licensor provided
+with the software.  For example:
+
+> Required Notice: Copyright B. Chevrier (https://github.com/BenoitChevrier/MapeXlsm)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to
+make changes and new works based on the software for any
+permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that
+covers patent claims the licensor can license, or becomes able
+to license, that you would infringe by using the software.
+
+## Permitted Purpose
+
+Personal use is the only permitted purpose under these terms.
+Any other purpose requires a separate license from the
+licensor.
+
+## Personal Use
+
+Personal use is use of the software by a natural person,
+acting in their own name and for their own purposes, for
+personal study, independent research, learning,
+experimentation, testing, or recreation, without any
+professional, institutional, or commercial purpose.
+
+Personal use includes creating and publishing noncommercial
+personal works, and producing individual academic assignments
+as a student, provided that the use is not carried out on
+behalf of an organization or as part of professional duties.
+
+Use does not become personal use merely because it is carried
+out by a single individual, on a personally owned device,
+outside working hours, without direct payment, or by an
+organization that pays nothing for the software.
+
+## Institutional Use
+
+Institutional use is not permitted under these terms.  It
+requires a separate institutional license from the licensor.
+
+Institutional use is use of the software by a noncommercial
+organization, on its behalf, or for its purposes.
+Noncommercial organizations include charitable organizations,
+nonprofit associations, educational institutions, public
+research organizations, public safety or health
+organizations, environmental protection organizations,
+government institutions, public administrations, and local
+authorities.
+
+Preparing teaching material, carrying out research, and
+producing documents in the course of duties for such an
+organization are institutional use, even where the individual
+doing so receives no separate payment for it.
+
+Commercial activity carried out by a noncommercial
+organization is commercial use.
+
+## Commercial Use
+
+Commercial use is not permitted under these terms.  It
+requires a separate commercial license from the licensor.
+
+Commercial use includes use of the software:
+
+- in the course of a business, trade, profession, or other
+  commercial activity;
+- by or on behalf of a commercial organization, including for
+  its internal operations;
+- in connection with paid services, consulting, or
+  contractual deliverables;
+- to obtain direct or indirect commercial benefit.
+
+A commercial license is required whether or not the software,
+or anything produced with it, is sold or otherwise directly
+paid for.
+
+Where a use would be both personal use and commercial use,
+it is commercial use.
+
+## Separate Licenses
+
+An institutional license and a commercial license grant the
+same rights.  They differ only in who may hold one and on
+what terms the licensor issues it.
+
+A separate license takes the form of a license code, issued
+by the licensor and signed by the licensor's key.  The code
+states the name of the licensee, the number of seats, and the
+date up to which the license covers releases of the software.
+
+A **seat** is one computer on which the software is
+installed.  You may install the software on as many seats as
+your license states, and no more.
+
+A separate license is **perpetual**.  It does not expire, it
+requires no connection, no account and no activation after
+the first, and it keeps working whatever becomes of the
+licensor.
+
+A separate license covers **every release of the software
+published up to the date it states**, and those releases
+only, for as long as you care to use them.  A release
+published after that date is outside your license: the
+software still runs in full, and no feature is withheld, but
+maps produced with that release carry the product mention
+again, as they do without a license.  Returning to a covered
+release, or obtaining a new license code, removes the mention
+once more.
+
+A separate license cannot be withdrawn by technical means,
+because the software consults no server.  Where the licensor
+ends a license under [Violations](#violations), or where a
+sale is refunded, the obligation to stop the use is a legal
+one, and the licensor has no technical way to enforce it.
+
+## Generated Outputs
+
+The licensor asks nothing further for viewing, copying,
+printing, publishing, or distributing maps, documents,
+images, or other outputs lawfully produced with the software.
+Anyone who receives such an output needs no license for the
+software in order to read, keep, or pass it on.
+
+Using the software to produce, reproduce, or update such an
+output remains use of the software, and remains subject to
+these terms.
+
+These terms say nothing about third-party material
+incorporated in an output, such as geographical data or
+boundaries, which stays subject to its own licensing.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the
+law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of
+your licenses to anyone else, or prevent the licensor from
+granting licenses to anyone else.  These terms do not imply
+any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or
+contributes to infringement of any patent, your patent license
+for the software granted under these terms ends immediately. If
+your company makes such a claim, your patent license ends
+immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have
+violated any of these terms, or done anything with the software
+not covered by your licenses, your licenses can nonetheless
+continue if you come into full compliance with these terms,
+and take practical steps to correct past violations, within
+32 days of receiving notice.  Otherwise, all your licenses
+end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without
+any warranty or condition, and the licensor will not be liable
+to you for any damages arising out of these terms or the use
+or nature of the software, under any kind of legal claim.***
+
+Nothing in these terms excludes or limits liability that the
+applicable law does not allow to be excluded or limited.  If
+any part of these terms cannot be enforced, it applies as far
+as the law allows and the rest of these terms stay in effect.
+
+## Governing Law
+
+These terms are governed by French law.
+
+Disputes come before the French courts that have jurisdiction
+under the applicable rules, without prejudice to the rules that
+protect consumers and allow them to sue, or be sued, where
+they live.
+
+## Definitions
+
+The **licensor** is the individual or entity offering these
+terms, and the **software** is the software the licensor makes
+available under these terms.
+
+**You** refers to the individual or entity agreeing to these
+terms.
+
+**Your company** is any legal entity, sole proprietorship,
+or other kind of organization that you work for, plus all
+organizations that have control over, are under the control of,
+or are under common control with that organization.  **Control**
+means ownership of substantially all the assets of an entity,
+or the power to direct its management and policies by vote,
+contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the
+software under these terms.
+
+**Use** means anything you do with the software requiring one
+of your licenses.
+
+**Personal use**, **institutional use**, and **commercial
+use** have the meanings given to them in the clauses of those
+names.
+
+A **noncommercial organization** is an organization that does
+not carry on a business or trade for profit, as described
+under [Institutional Use](#institutional-use).
+
+A **separate license** is an institutional license or a
+commercial license, as described under [Separate
+Licenses](#separate-licenses), and a **seat** has the meaning
+given there.
+
+An **output** is anything produced by running the software,
+as described under [Generated Outputs](#generated-outputs).
+
+A **release** is a version of the software published by the
+licensor, carrying the date on which it was published.

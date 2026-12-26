@@ -1,0 +1,16 @@
+# Every text file keeps Windows line endings, whatever the git settings of the clone : the build reads VERSION
+# line by line, and VBA only ends a line on CR or CR LF.
+* text=auto eol=crlf
+
+# VBA source : keep CRLF, never let git normalize line endings.
+# (git is byte-oriented for content, so cp1252 bytes are preserved as-is.)
+*.bas   text eol=crlf
+*.cls   text eol=crlf
+*.frm   text eol=crlf
+*.ps1   text eol=crlf
+
+# Binary : never touch, never diff.
+*.frx   binary
+*.xlsm  binary
+*.xlam  binary
+*.xlsx  binary

@@ -1,0 +1,830 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="RCbRibbonOnLoad">
+
+    
+  <commands>
+    <command idMso="PageSetupPageDialog" onAction="RCbPageSetupDialog"/>
+    <command idMso="SheetDelete" onAction="RCbCustomizedDelete"/>
+    <command idMso="Cut" onAction="RCbCustomizedCut"/>
+    <command idMso="ChartDelete" onAction="RCbCustomizedChartDelete"/>
+    <command idMso="ChartEditDataSource" onAction="RCbCustomizedChartEditDataSource"/>
+    <command idMso="ChartSourceDataContextualMenu" onAction="RCbCustomizedChartEditDataSource"/>
+  </commands>
+ 
+    <!-- Ribbon -->
+         
+    <!-- True hides standard tabs-->
+    <ribbon startFromScratch="false">
+
+
+        <!-- Contextual tabs customization -->
+        <contextualTabs>
+            <tabSet idMso="TabSetChartTools">
+                
+                <tab idMso="TabChartToolsDesignNew">
+            
+                <group idMso="GroupChartType" visible = "false"> </group>
+                <group idMso="GroupChartData" visible = "false"> </group>
+                
+                <group id="MyGroupChartType" getLabel="RCbMyGroupChartTypeGetLabel">
+                    <button id="MyChartChangeTypeButton" imageMso="ChartChangeType" size="large"
+                        getLabel="RCbMyChartChangeTypeButtonGetLabel"
+                        getEnabled="RCbMyChartChangeTypeButtonGetEnabled"
+                        onAction="RCbMyChartChangeTypeButtonOnAction"  
+                    />
+                </group>                    
+                
+                <group id="MyGroupChartData" getLabel="RCbMyGroupChartDataGetLabel">
+                    <button id="MyChartEditDataSourceButton" imageMso="ChartChangeType" size="large"
+                        getLabel="RCbMyChartEditDataSourceButtonGetLabel"
+                        getEnabled="RCbMyChartEditDataSourceButtonGetEnabled"
+                        onAction="RCbMyChartEditDataSourceButtonOnAction"  
+                    />
+                </group>     
+                
+                </tab>
+            </tabSet>
+        </contextualTabs>
+
+
+
+        <!-- Tabs customization -->
+        <tabs>
+            
+            <!-- Developer tab customization-->
+            <tab idMso="TabDeveloper">
+              <group id="grpMapeXlsmDoc" label="MapeXlsm">
+                <toggleButton id="tgShapesEventsWatch"
+                        label="Suspend shapes watch"
+                        getPressed="RCbShapesEventsWatchGetPressed"
+                        getEnabled="RCbShapesEventsWatchGetEnabled"
+                        getVisible="RCbShapesEventsWatchGetVisible"
+                        imageMso="WatchWindow"
+                        size="large"
+                        onAction="RCbShapesEventsWatchOnAction"
+                        screentip="Suspend the map shapes watch"
+                        supertip="While pressed, the add-in no longer reacts to anything done to the map shapes : they can be moved, deleted or added by hand. Nothing is locked. Releasing it re-seeds the watch of the active map."/>
+                <toggleButton id="btToggleLibraries"
+                        label="Show libraries"
+                        getPressed="RCbToggleLibrariesGetPressed"
+                        getVisible="RCbToggleLibrariesGetVisible"
+                        imageMso="ViewsFolderView"
+                        size="large"
+                        onAction="RCbToggleLibraries"
+                        screentip="Show / hide the map source libraries"
+                        supertip="Unhides the library workbooks so their sheets can be inspected or edited by hand."/>
+                <button id="btShowLocalizedStrings"
+                        label="Edit UI strings"
+                        getEnabled="RCbShowLocalizedStringsGetEnabled"
+                        getVisible="RCbShowLocalizedStringsGetVisible"
+                        imageMso="TranslateMenu"
+                        size="large"
+                        onAction="RCbShowLocalizedStrings"
+                        screentip="Edit the Localized_Strings sheet"
+                        supertip="Copies the add-in's UI string table into the visible workbook for editing. Finalize it with the button in the MapeXlsm tab."/>
+                <button id="btFinalizeLocalizedStrings"
+                        getLabel="RCbFinalizeLocalizedStringsGetLabel"
+                        onAction="RCbFinalizeLocalizedStrings"
+                        getVisible="RCbFinalizeLocalizedStringsGetVisible"
+                        getScreentip="RCbFinalizeLocalizedStringsGetScreentip"
+                        getSupertip="RCbFinalizeLocalizedStringsGetSupertip"
+                        size="large"
+                        imageMso="AcceptTask" />
+                 <button id="btnDevDoc"
+                        label="Developer doc"
+                        getVisible="RCbShowDevDocumentationGetVisible"
+                        imageMso="Help"
+                        size="large"
+                        onAction="RCbShowDevDocumentation"
+                        screentip="Developer documentation"
+                        supertip="Open the MapeXlsm developer documentation (needs VBA project trust access)."/>
+              </group>
+            </tab>
+    
+    
+            <!-- New Maps tab-->
+            <tab id="MapTab" getLabel="RCbGetMapTabLabel" getVisible="RCbGetVisible" tag="MapTab">
+
+                
+                <!-- 'Map source' section -->
+                <group id="grNewMapSource" getVisible="RCbNewMapSourceGetVisible" getLabel="RCbNewMapSourceGetLabel" imageMso="CreateWorkflowTemplate">  
+                    
+                    <button id="btShowMapSourceExample"
+                        getLabel="RCbShowMapSourceExampleGetLabel"
+                        getScreentip="RCbShowMapSourceExampleGetScreentip"
+                        onAction="RCbShowMapSourceExample"
+                        size="large" 
+                        getEnabled="RCbShowMapSourceExampleGetEnabled" tag="10"
+                        getSupertip="RCbShowMapSourceExampleGetSupertip" 
+                        imageMso="CreateWorkflowTemplate" />
+                    
+                    <separator id="SepGrNewMapSource01"/>
+                    
+                    <button id="btImportSvgToSource"
+                        onAction="RCbImportSvgToSource"
+                        getEnabled="RCbImportSvgToSourceGetEnabled"
+                        getLabel="RCbImportSvgToSourceGetLabel"
+                        getScreentip="RCbImportSvgToSourceGetScreentip"
+                        size="large"
+                        imageMso="ImportSavedImports"/>
+                    
+                    <button id="btControlMapSource" 
+                        getLabel="RCbControlMapSourceGetLabel"
+                        getScreentip="RCbControlMapSourceGetScreentip"
+                        getEnabled="RCbControlMapSourceGetEnabled" tag="10"
+                        onAction="RCbControlMapSource"
+                        size="large" 
+                        getSupertip="RCbControlMapSourceGetSupertip" 
+                        imageMso="ChangeResponseButtonMenu" />
+                    
+                    <button id="btTestMapDrawing" 
+                        onAction="RCbTestMapDrawing"
+                        getLabel="RCbTestMapDrawingGetLabel"
+                        getScreentip="RCbTestMapDrawingGetScreentip"
+                        getEnabled="RCbTestMapDrawingGetEnabled" tag="10"
+                        size="large" 
+                        getSupertip="RCbTestMapDrawingGetSupertip" 
+                        imageMso="CreateMap" />
+                    
+                    <button id="btFinalizeMapSource"
+                        getLabel="RCbFinalizeMapSourceGetLabel"
+                        getScreentip="RCbFinalizeMapSourceGetScreentip"
+                        getEnabled="RCbFinalizeMapSourceGetEnabled" tag="10"
+                        onAction="RCbFinalizeMapSource"
+                        size="large" 
+                        getSupertip="RCbFinalizeMapSourceGetSupertip" 
+                        imageMso="AdpDiagramAddTable" />
+                    
+                    <button id="btFinalizeMapSourceToProductLib"
+                        getLabel="RCbFinalizeMapSourceToProductLibGetLabel"
+                        getScreentip="RCbFinalizeMapSourceToProductLibGetScreentip"
+                        getSupertip="RCbFinalizeMapSourceToProductLibGetSupertip"
+                        getEnabled="RCbFinalizeMapSourceToProductLibGetEnabled"
+                        getVisible="RCbFinalizeMapSourceToProductLibGetVisible" tag="10"
+                        onAction="RCbFinalizeMapSourceToProductLib"
+                        size="large"
+                        imageMso="AdpDiagramAddRelatedTables" />
+                    
+                    <button id="btAddTranslationMatrix"
+                        getLabel="RCbAddTranslationMatrixGetLabel"
+                        getScreentip="RCbAddTranslationMatrixGetScreentip"
+                        getEnabled="RCbAddTranslationMatrixGetEnabled" tag="10"
+                        onAction="RCbAddTranslationMatrix"
+                        size="large"
+                        getSupertip="RCbAddTranslationMatrixGetSupertip"
+                        imageMso="Translate" />
+                     
+                    <button id="btDiscardTranslationMatrix"
+                        onAction="RCbDiscardTranslationMatrix"
+                        getEnabled="RCbDiscardTranslationMatrixGetEnabled"
+                        getLabel="RCbDiscardTranslationMatrixGetLabel"
+                        getScreentip="RCbDiscardTranslationMatrixGetScreentip"
+                        getSupertip="RCbDiscardTranslationMatrixGetSupertip"
+                        size="large"
+                        imageMso="Delete"/>
+                                
+                </group>
+                
+                <!-- 'Groups list authoring' section : visible while a list is being authored -->
+                <group id="grNewGroupsList" getVisible="RCbNewGroupsListGetVisible" getLabel="RCbNewGroupsListGetLabel" imageMso="TableInsert">
+
+                    <button id="btPickGroupsTaxonomyNode"
+                        onAction="RCbPickGroupsTaxonomyNode"
+                        getEnabled="RCbGroupsListStepGetEnabled"
+                        getLabel="RCbPickGroupsTaxonomyNodeGetLabel"
+                        getScreentip="RCbPickGroupsTaxonomyNodeGetScreentip"
+                        getSupertip="RCbPickGroupsTaxonomyNodeGetSupertip"
+                        size="large"
+                        imageMso="SmartArtInsert" />
+
+                    <button id="btControlGroupsList"
+                        onAction="RCbControlGroupsList"
+                        getEnabled="RCbGroupsListStepGetEnabled"
+                        getLabel="RCbControlGroupsListGetLabel"
+                        getScreentip="RCbControlGroupsListGetScreentip"
+                        getSupertip="RCbControlGroupsListGetSupertip"
+                        size="large"
+                        imageMso="ChangeResponseButtonMenu" />
+                        
+                    <button id="btAddGroupsListToLibrary"
+                        onAction="RCbAddGroupsListToLibrary"
+                        getEnabled="RCbAddGroupsListToLibraryGetEnabled"
+                        getLabel="RCbAddGroupsListToLibraryGetLabel"
+                        getScreentip="RCbAddGroupsListToLibraryGetScreentip"
+                        getSupertip="RCbAddGroupsListToLibraryGetSupertip"
+                        size="large"
+                        imageMso="AdpDiagramAddTable" />
+
+                </group>
+                    
+                    
+                <!-- 'DataShape objects handling' section -->                   
+                <group id="grDShapesHandling" getVisible="RCbDShapesHandlingGetVisible" getLabel="RCbDShapesHandlingGetLabel" imageMso="ShapesInsertGallery">
+                    
+                    <button id="btDataModify" 
+                        getLabel="RCbDataModifyGetLabel"
+                        getScreentip="RCbDataModifyGetScreentip"
+                        getEnabled="GetEnabled" tag="10"
+                        onAction="RCbDataModify"
+                        size="large"
+                        imageMso="ShapesInsertGallery"/>
+                    
+                    <separator id="SepGrDShapes01"/>
+                    
+                    <button id="btDataSetArrayUpdate"
+                        getLabel="RCbDataSetArrayUpdateGetLabel"
+                        getScreentip="RCbDataSetArrayUpdateGetScreentip"
+                        getEnabled="RCbDataChosenGetEnabled"
+                        onAction="RCbDataSetArrayUpdate"
+                        size="large"
+                        imageMso="FileServerTasksMenu"/>
+                    
+                    <separator id="SepGrDShapes02"/>
+
+                    <button id="btGroupsModification" 
+                        getLabel="RCbGroupsModificationGetLabel"
+                        getScreentip="RCbGroupsModificationGetScreentip"
+                        getEnabled="RCbDataChosenGetEnabled"
+                        onAction="RCbGroupsModification"
+                        size="large"
+                        imageMso="DiagramReverseClassic"/>
+                    
+                </group>
+                
+                <!-- 'Map formatting' section -->   
+                <group id="grMapFormatting" getVisible="RCbMapFormattingGetVisible" getLabel="RCbMapFormattingGetLabel" imageMso="SmartArtEditIn2D">
+
+                    <button id="btShowUfFormatting"
+                        getLabel="RCbShowUfFormattingGetLabel"
+                        getScreentip="RCbShowUfFormattingGetScreentip"
+                        getEnabled = "RCbDataChosenGetEnabled" 
+                        onAction="RCbShowUfFormatting"
+                        size="large" 
+                        getSupertip="RCbShowUfFormattingGetSupertip" 
+                        imageMso="SmartArtEditIn2D" />
+                
+                    <separator id="SepGrMapFormatting01"/>
+
+                    <button id="btSaveShapesAttributes"
+                        getLabel="RCbSaveShapesAttributesGetLabel" 
+                        getScreentip="RCbSaveShapesAttributesGetScreentip"
+                        getEnabled = "RCbDataChosenGetEnabled" 
+                        onAction="RCbSaveShapesAttributes"
+                        size="normal" 
+                        getSupertip="RCbSaveShapesAttributesGetSupertip" 
+                        imageMso="ChartSaveTemplates" />
+
+                   <button id="btShowUfReloadShapesAttributes"
+                        getLabel="RCbShowUfReloadShapesAttributesGetLabel"
+                        getScreentip="RCbShowUfReloadShapesAttributesGetScreentip"
+                        getEnabled = "RCbShowUfReloadShapesAttributesGetEnabled" 
+                        onAction="RCbShowUfReloadShapesAttributes" size="normal" 
+                        getSupertip="RCbShowUfReloadShapesAttributesGetSupertip" 
+                        imageMso="Undo" />
+
+                </group>
+                
+                    
+                <!-- 'Map selection' section -->   
+                <group id="grMapSelection" getVisible="RCbMapSelectionGetVisible" getLabel="RCbMapSelectionGetLabel" imageMso="ObjectsMultiSelect">
+
+                    <dynamicMenu id="DynMenuBySect" getLabel="RCbDynMenuSelectBySectGetLabel"
+                                getContent="RCbDynMenuSelectBySect"
+                                invalidateContentOnDrop="true"
+                                getEnabled="GetEnabled" tag="10"
+                                size="normal"
+                                imageMso="ObjectsMultiSelect"/>
+
+                    <dynamicMenu id="DynMenuByLvl" getLabel="RCbDynMenuSelectByLvlGetLabel"
+                                getContent="RCbDynMenuSelectByLvl"
+                                invalidateContentOnDrop="true"
+                                getEnabled="GetEnabled" tag="10"
+                                size="normal"
+                                imageMso="ObjectsMultiSelect"/>
+                     
+                     <dynamicMenu id="DynMenuByRepType" getLabel="RCbDynMenuSelectByTypeGetLabel"
+                                getContent="RCbDynMenuSelectByType"
+                                invalidateContentOnDrop="true"
+                                getEnabled="GetEnabled" tag="10"
+                                size="normal"
+                                imageMso="ObjectsMultiSelect"/>
+                    
+                    <separator id="SepGrMapSelection01"/>
+                                        
+                    <button id="btSelectionHide"
+                        getLabel="RCbSelectionHideGetLabel"
+                        getScreentip="RCbSelectionHideGetScreentip"
+                        getEnabled="GetEnabled" tag="10"
+                        onAction="RCbSelectionHide"
+                        size="normal" 
+                        getSupertip="RCbSelectionHideGetSupertip" 
+                        imageMso="BehindText" />
+                    
+                    <button id="btSelectionShow" 
+                        getLabel="RCbSelectionShowGetLabel"
+                        getScreentip="RCbSelectionShowGetScreentip"
+                        onAction="RCbSelectionShow"
+                        size="normal" 
+                        getSupertip="RCbSelectionShowGetSupertip"
+                        getEnabled="RCbSelectionShowGetEnabled"
+                        imageMso="AboveText"
+                        tag="btSelectionShow" />
+                    
+                    <separator id="SepGrMapSelection02"/>
+                    
+                    <toggleButton id="tgSelectionPane"
+                        getLabel="RCbSelectionPaneGetLabel"
+                        getScreentip="RCbSelectionPaneGetScreentip"
+                        getSupertip="RCbSelectionPaneGetSupertip"
+                        getPressed="RCbSelectionPaneGetPressed"
+                        onAction="RCbSelectionPaneOnAction"
+                        size="large"
+                        imageMso="SelectionPane"/>
+
+                </group>
+                
+                
+                <!-- 'Map grouping' section -->  
+                <group id="grMapGrouping" getVisible="RCbMapGroupingGetVisible" getLabel="RCbMapGroupingGetLabel" imageMso="ObjectsGroup">
+                
+                    <button id="btGroupMap"
+                        getLabel="RCbGroupMapGetLabel"
+                        getScreentip="RCbGroupMapGetScreentip"
+                        getEnabled="GetEnabled" tag="10"
+                        onAction="RCbGroupMap" size="normal" 
+                        getSupertip="RCbGroupMapGetSupertip" 
+                        imageMso="ObjectsGroup" />
+
+                    <button id="btUngroupMap"
+                        getLabel="RCbUngroupMapGetLabel"
+                        getScreentip="RCbUngroupMapGetScreentip"
+                        getEnabled="GetEnabled" tag="10"
+                        onAction="RCbUngroupMap"
+                        size="normal" 
+                        getSupertip="RCbUngroupMapGetSupertip" 
+                        imageMso="ObjectsUngroup" />
+                
+                </group>
+                
+                
+                <!-- 'Map layout' section -->  
+                <group id="grMapLayout" getVisible="RCbMapLayoutGetVisible" getLabel="RCbMapLayoutGetLabel" imageMso="PageSizeGallery">
+
+
+                   <!-- ============ 'Legend' sub-section ============ -->
+
+                     <dropDown id="ddMapLayoutLegendPos"
+                              getLabel="RCbMapLayoutLegendPosGetLabel"
+                              getScreentip="RCbMapLayoutLegendPosGetScreentip"
+                              getSupertip="RCbMapLayoutLegendPosGetSupertip"
+                              getItemCount="RCbMapLayoutLegendPosGetItemCount"
+                              getItemID="RCbMapLayoutLegendPosGetItemID"
+                              getItemLabel="RCbMapLayoutLegendPosGetItemLabel"
+                              getSelectedItemID="RCbMapLayoutLegendPosGetSelectedItemID"
+                              onAction="RCbMapLayoutLegendPos"
+                              getEnabled="RCbLegendControlsGetEnabled"
+                              sizeString="MMMMM"/>
+
+                    <button id="btMapLayoutLegendRelayout"
+                              getLabel="RCbMapLayoutLegendRelayoutGetLabel"
+                              getScreentip="RCbMapLayoutLegendRelayoutGetScreentip"
+                              getSupertip="RCbMapLayoutLegendRelayoutGetSupertip"
+                              onAction="RCbMapLayoutLegendRelayout"
+                              getEnabled="RCbLegendControlsGetEnabled"
+                              size="normal"
+                              imageMso="Refresh"/>
+
+
+                   <separator id="SepGrMapLayout01"/>
+ 
+ 
+                    <!-- ============ 'Page setup' sub-section ============ -->
+
+                    <dropDown id="ddMapLayoutPaperSize"
+                              getLabel="RCbMapLayoutPaperSizeGetLabel"
+                              getScreentip="RCbMapLayoutPaperSizeGetScreentip"
+                              getSupertip="RCbMapLayoutPaperSizeGetSupertip"
+                              getItemCount="RCbMapLayoutPaperSizeGetItemCount"
+                              getItemID="RCbMapLayoutPaperSizeGetItemID"
+                              getItemLabel="RCbMapLayoutPaperSizeGetItemLabel"
+                              getSelectedItemID="RCbMapLayoutPaperSizeGetSelectedItemID"
+                              onAction="RCbMapLayoutPaperSize"
+                              getEnabled="GetEnabled" tag="10"
+                              sizeString="MMMM"/>
+
+
+                    <toggleButton id="tgMapLayoutOrientation"
+                              getLabel="RCbMapLayoutOrientationGetLabel"
+                              getScreentip="RCbMapLayoutOrientationGetScreentip"
+                              getSupertip="RCbMapLayoutOrientationGetSupertip"
+                              getPressed="RCbMapLayoutOrientationGetPressed"
+                              getImage="RCbMapLayoutOrientationGetImage"
+                              onAction="RCbMapLayoutOrientation"
+                              getEnabled="GetEnabled" tag="10"
+                              size="normal"/>
+                   
+                </group>
+                
+                <!-- 'New map' section -->
+                <group id="grNewMap" 
+                  getVisible="RCbNewMapGetVisible" 
+                  getLabel="RCbNewMapGetLabel" 
+                  getScreentip="RCbNewMapGetScreentip" 
+                  getSupertip="RCbNewMapGetSupertip" 
+                  imageMso="CreateMap">
+                      
+                    <button id="btNewMapSheet"
+                        getLabel="RCbNewMapSheetGetLabel"
+                        getScreentip="RCbNewMapSheetGetScreentip"
+                        getEnabled="GetEnabled" tag="10"
+                        onAction="RCbNewMapSheet" 
+                        size="large" 
+                        getSupertip="RCbNewMapSheetGetSupertip" 
+                        imageMso="DatabaseQueryNew" />
+
+                </group>
+
+                <!-- 'Library' section -->
+                <group id="grLibrary" getLabel="RCbLibraryGetLabel" imageMso="FileOpen">
+
+                    <menu id="mnLibraries"
+                        getLabel="RCbLibrariesMenuGetLabel"
+                        getEnabled="GetEnabled" tag="10"
+                        getScreentip="RCbLibrariesMenuGetScreentip"
+                        getSupertip="RCbLibrariesMenuGetSupertip"
+                        itemSize="normal"
+                        size="large"
+                        imageMso="FileOpen">
+
+                        <dynamicMenu id="dmOpenLibrary"
+                            getLabel="RCbOpenLibraryGetLabel"
+                            getSupertip="RCbOpenLibraryGetSupertip"
+                            getContent="RCbOpenLibraryContent"
+                            invalidateContentOnDrop="true"/>
+
+                        <button id="btAddLibraryFolder"
+                            getLabel="RCbAddLibraryFolderGetLabel"
+                            getSupertip="RCbAddLibraryFolderGetSupertip"
+                            onAction="RCbAddLibraryFolder"/>
+
+                        <dynamicMenu id="dmRemoveLibraryFolder"
+                            getLabel="RCbRemoveLibraryFolderGetLabel"
+                            getSupertip="RCbRemoveLibraryFolderGetSupertip"
+                            getContent="RCbRemoveLibraryFolderContent"
+                            invalidateContentOnDrop="true"/>
+
+                    </menu>
+                        
+                    <button id="btHandleMapSources" 
+                        getLabel="RCbHandleMapSourcesGetLabel"
+                        getVisible="RCbHandleMapSourcesGetVisible"
+                        getScreentip="RCbHandleMapSourcesGetScreentip"
+                        getEnabled="GetEnabled" tag="10"
+                        onAction="RCbHandleMapSources"
+                        size="large" 
+                        getSupertip="RCbHandleMapSourcesGetSupertip" 
+                        imageMso="CreateMap" />
+
+                    <button id="btHandleGroupsLists"
+                        getLabel="RCbHandleGroupsListsGetLabel"
+                        getVisible="RCbHandleGroupsListsGetVisible"
+                        getScreentip="RCbHandleGroupsListsGetScreentip"
+                        getEnabled="GetEnabled" tag="10"
+                        onAction="RCbHandleGroupsLists"
+                        size="large"
+                        getSupertip="RCbHandleGroupsListsGetSupertip"
+                        imageMso="TableInsert" />
+                        
+                    <button id="btHideLibrary"
+                        onAction="RCbHideLibrary"
+                        getLabel="RCbHideLibraryGetLabel"
+                        getVisible="RCbHideLibraryGetVisible"
+                        getScreentip="RCbHideLibraryGetScreentip"
+                        getSupertip="RCbHideLibraryGetSupertip"
+                        size="large"
+                        imageMso="WindowHide" />
+
+                    <button id="btSaveLibrary"
+                        onAction="RCbSaveLibrary"
+                        getVisible="RCbSaveLibraryGetVisible"
+                        getLabel="RCbSaveLibraryGetLabel"
+                        getScreentip="RCbSaveLibraryGetScreentip"
+                        getSupertip="RCbSaveLibraryGetSupertip"
+                        size="large"
+                        imageMso="FileSave" />
+
+                </group>
+                 <!-- 'Add-in language' section -->
+                <group id="grMxLanguage" getLabel="RCbGrMxLanguageGetLabel" imageMso="Translate">
+                    
+                    <dropDown id="ddMxLanguage"
+                        getLabel="RCbMxLanguageGetLabel"
+                        getItemCount="RCbMxLanguageGetItemCount"
+                        getItemID="RCbMxLanguageGetItemID"
+                        getItemLabel="RCbMxLanguageGetItemLabel"
+                        getSelectedItemID="RCbMxLanguageGetSelectedItemID"
+                        getEnabled="GetEnabled" tag="10"
+                        onAction="RCbMxLanguage"
+                        sizeString="WWWWWWWW"/>
+                    
+                    <dropDown id="ddMapLanguage"
+                        getLabel="RCbMapLanguageGetLabel"
+                        getEnabled="RCbMapLanguageGetEnabled"
+                        getItemCount="RCbMapLanguageGetItemCount"
+                        getItemID="RCbMapLanguageGetItemID"
+                        getItemLabel="RCbMapLanguageGetItemLabel"
+                        getSelectedItemID="RCbMapLanguageGetSelectedItemID"
+                        onAction="RCbMapLanguage"/>
+
+                </group>
+
+                <!-- 'About' section : help, licence, installation - the far right, as in Office -->
+                <group id="grMxAbout" getLabel="RCbMxAboutGetLabel" imageMso="Help">
+
+                    <button id="btUserDocumentation"
+                        getLabel="RCbShowUserDocumentationGetLabel"
+                        getScreentip="RCbShowUserDocumentationGetScreentip"
+                        getSupertip="RCbShowUserDocumentationGetSupertip"
+                        onAction="RCbShowUserDocumentation"
+                        imageMso="Help"
+                        size="large"/>
+
+                    <button id="btLicence"
+                        getLabel="RCbShowLicenceGetLabel"
+                        getScreentip="RCbShowLicenceGetScreentip"
+                        getSupertip="RCbShowLicenceGetSupertip"
+                        onAction="RCbShowLicence"
+                        imageMso="Lock"
+                        size="large"/>
+
+                    <button id="btCheckInstallation"
+                        getLabel="RCbCheckInstallationGetLabel"
+                        getScreentip="RCbCheckInstallationGetScreentip"
+                        getSupertip="RCbCheckInstallationGetSupertip"
+                        onAction="RCbCheckInstallation"
+                        imageMso="FileDocumentInspect"
+                        size="large"/>
+
+                </group>
+                                
+                    
+            </tab>
+
+        </tabs>
+
+    </ribbon>
+
+
+    <!-- Context menus -->
+    <contextMenus>
+        
+        <!-- Sheets(Ply) menu -->
+        <contextMenu idMso="ContextMenuWorkbookPly">
+            <button id="btMySheetInsert"
+                imageMso="SheetInsert"
+                getLabel="RCbCustomizedInsertGetLabel"
+                insertBeforeMso="SheetDelete"
+                onAction="RCbCustomizedInsert" />
+        </contextMenu>
+        
+        
+        
+        <!-- Chart menus -->
+        
+        <!--ContextMenuChartArea-->
+        <contextMenu idMso="ContextMenuChartArea">
+            
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType01"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSaveTemplates"
+                onAction="RCbCustomizedChangeChartType" />
+            
+             
+                
+        </contextMenu>
+        
+        
+        <!--ContextMenuChartAxis-->
+        <contextMenu idMso="ContextMenuChartAxis">
+            
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType02"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        
+        </contextMenu>
+            
+        <!--ContextMenuChartAxisLabel-->
+        <contextMenu idMso="ContextMenuChartAxisLabel">
+            
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType03"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        
+        </contextMenu>
+            
+        <!--ContextMenuChartAxisTitle-->
+        <contextMenu idMso="ContextMenuChartAxisTitle">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType04"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+               
+        </contextMenu>
+        
+        <!--ContextMenuChartBackWall-->
+        <contextMenu idMso="ContextMenuChartBackWall">
+           <button idMso="ChartChangeType"
+               visible="false" />
+           <button id="btMyChartChangeType05"
+               imageMso="ChartChangeType"
+               getLabel="RCbCustomizedChangeChartTypeGetLabel"
+               insertBeforeMso="ChartSourceDataContextualMenu"
+               onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+        
+        <!--ContextMenuChartDataLabel-->
+        <contextMenu idMso="ContextMenuChartDataLabel">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType06"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+            
+        <!--ContextMenuChartDataLabels-->
+        <contextMenu idMso="ContextMenuChartDataLabels">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType07"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu> 
+            
+            
+        <!--ContextMenuChartDataSeries-->
+        <contextMenu idMso="ContextMenuChartDataSeries">
+            <button idMso="ChartSeriesTypeChange"
+                visible="false" />
+            <button id="btMyChartChangeType08"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>   
+        
+        
+        <!--ContextMenuChartDataTable-->
+        <contextMenu idMso="ContextMenuChartDataTable">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType09"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+        
+        <!--ContextMenuChartDisplayUnit-->
+        <!--ContextMenuChartDownBars-->
+        <!--ContextMenuChartDropLines-->
+        
+        <!--ContextMenuChartErrorBars-->
+        <contextMenu idMso="ContextMenuChartErrorBars">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType10"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+            
+        <!--ContextMenuChartFloor-->
+        <contextMenu idMso="ContextMenuChartFloor">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType11"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+            
+        <!--ContextMenuChartGridlines-->
+        <contextMenu idMso="ContextMenuChartGridlines">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType12"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+            
+        <!--ContextMenuChartHighLowLine-->
+        <!--ContextMenuChartLeaderLines-->
+        
+        <!--ContextMenuChartLegend-->
+        <contextMenu idMso="ContextMenuChartLegend">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType13"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+            
+        <!--ContextMenuChartLegendEntry-->
+        <contextMenu idMso="ContextMenuChartLegend">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType130"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+            
+        <!--ContextMenuChartParetoLine-->
+        
+        <!--ContextMenuChartPlotArea-->
+        <contextMenu idMso="ContextMenuChartPlotArea">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType14"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+            
+        <!--ContextMenuChartSeriesLine-->
+        
+        <!--ContextMenuChartSideWall-->
+         <contextMenu idMso="ContextMenuChartSideWall">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType15"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+            
+        <!--ContextMenuChartTitle-->
+        <contextMenu idMso="ContextMenuChartTitle">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType16"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+            
+        <!--ContextMenuChartTrendline-->
+        <contextMenu idMso="ContextMenuChartTrendline">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType17"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+        
+        <!--ContextMenuChartTrendlineLabel-->
+        <!--ContextMenuChartUpBars-->
+        
+        <!--ContextMenuChartWalls-->
+        <contextMenu idMso="ContextMenuChartWalls">
+            <button idMso="ChartChangeType"
+                visible="false" />
+            <button id="btMyChartChangeType18"
+                imageMso="ChartChangeType"
+                getLabel="RCbCustomizedChangeChartTypeGetLabel"
+                insertBeforeMso="ChartSourceDataContextualMenu"
+                onAction="RCbCustomizedChangeChartType" />
+        </contextMenu>
+                 
+   </contextMenus>
+
+</customUI>

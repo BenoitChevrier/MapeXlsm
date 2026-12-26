@@ -1,0 +1,167 @@
+﻿MapeXlsm - Lisez-moi et installation / Read me and installation
+===============================================================
+
+(English below)
+
+
+FRANÇAIS - Windows
+------------------
+
+MapeXlsm est un complément Excel de cartographie thématique : il dessine des cartes dans le
+classeur, les colore à partir de vos données et les met en page pour l'impression. Une fois le
+complément installé, le bouton Documentation de l'onglet MapeXlsm ouvre le guide complet.
+
+Configuration requise : Microsoft Excel 2016 ou ultérieur, sous Windows, macros activées.
+
+Le zip contient cette notice et un dossier MapeXlsm, à copier tel quel :
+  MapeXlsm.xlam               le complément
+  MapeXlsm_Sources.xlsx       les fonds de carte livrés
+  MapeXlsm_References.xlsx    le référentiel (espaces de codes, listes de codes)
+  INSTALL.txt                 cette notice
+  LICENSE                     la licence (MapeXlsm License 1.0)
+  NOTICE                      les composants tiers et les attributions des données cartographiques
+Les trois premiers fichiers doivent rester ensemble, dans le même dossier.
+
+Vous lisez cette notice depuis le zip ? Il n'y a rien à extraire d'avance : gardez-la ouverte et
+suivez les étapes. Elle figure aussi sur la page de téléchargement.
+
+1. DÉBLOQUER LE ZIP.
+   Clic droit sur le fichier zip > Propriétés > onglet Général > cocher « Débloquer » > OK.
+   Sans ce geste, Windows marque chaque fichier du zip comme venant d'Internet, et Excel refuse
+   d'exécuter le complément. Si la case n'apparaît pas, il n'y a rien à débloquer.
+
+2. FERMER EXCEL.
+
+3. COPIER LE DOSSIER MapeXlsm DANS LE DOSSIER DES COMPLÉMENTS D'EXCEL.
+   Double-cliquer sur le zip : il s'ouvre comme un dossier. Clic droit sur le dossier MapeXlsm
+   qu'il contient > Copier.
+   Puis cliquer dans la barre d'adresse de l'Explorateur de fichiers, en haut, y coller
+      %AppData%\Microsoft\AddIns
+   appuyer sur Entrée, et coller le dossier (Ctrl+V).
+   (Ce dossier est masqué : on n'y arrive pas en naviguant, d'où l'adresse à coller. Si Windows
+   ne le trouve pas, coller %AppData%\Microsoft et y créer d'abord un dossier AddIns.)
+   Ne pas utiliser « Extraire tout » : Windows créerait un dossier à un autre endroit.
+
+4. ACTIVER LE COMPLÉMENT.
+   Ouvrir Excel et créer un nouveau classeur vide : sans classeur ouvert, Excel ne donne pas accès
+   à la liste des compléments. Puis Fichier > Options > Compléments > en bas, Gérer : « Compléments
+   Excel » > Atteindre > Parcourir... La fenêtre s'ouvre en principe sur le dossier AddIns : ouvrir
+   MapeXlsm et choisir MapeXlsm.xlam > OK. Vérifier que MapeXlsm est coché > OK.
+   L'onglet MapeXlsm apparaît dans le ruban. Cette étape n'est à faire qu'une fois.
+
+METTRE À JOUR
+   Refaire les étapes 1 à 3 avec le nouveau zip, et accepter de remplacer les fichiers existants.
+   Rien d'autre à faire : Excel retrouve le complément à sa place au démarrage suivant.
+
+VOS FICHIERS
+   Les sources et les listes que vous créez, vos réglages et votre licence sont rangés à part, dans
+      %AppData%\MapeXlsm
+   Ni une mise à jour ni la suppression du complément n'y touchent. Conservez une copie de
+   MapeXlsm_MySources.xlsx, votre bibliothèque personnelle, créée au premier besoin.
+
+EN CAS DE PROBLÈME
+ - Au démarrage, « Microsoft a bloqué l'exécution des macros, car la source de ce fichier
+   n'est pas approuvée », ou le complément est coché mais aucun onglet n'apparaît :
+   le zip n'a pas été débloqué. Fermer Excel, clic droit sur MapeXlsm.xlam > Propriétés >
+   cocher « Débloquer » > OK, puis relancer Excel.
+ - « MapeXlsm est déjà ouvert » : un seul exemplaire du complément peut tourner dans un Excel.
+   Le message indique lequel est déjà ouvert et comment choisir l'autre.
+ - Au démarrage, un message signale un fichier introuvable, non reconnu ou d'une autre version :
+   copier à nouveau les fichiers du dossier MapeXlsm du zip, dans la version installée, vers le
+   dossier que le message indique (normalement %AppData%\Microsoft\AddIns\MapeXlsm).
+
+DÉSINSTALLER
+   Fichier > Options > Compléments > Atteindre > décocher MapeXlsm, fermer Excel, puis supprimer le
+   dossier %AppData%\Microsoft\AddIns\MapeXlsm. Vos fichiers restent dans %AppData%\MapeXlsm : une
+   réinstallation les retrouve. Pour tout effacer, supprimer aussi ce dossier.
+
+LICENCE
+   MapeXlsm License 1.0 (fichier LICENSE, ou https://mapexlsm.fr/licence). L'usage personnel
+   est gratuit. L'usage institutionnel demande une licence institutionnelle, sur devis ;
+   l'usage commercial, usage interne d'une entreprise compris, une licence commerciale au
+   tarif publié (https://mapexlsm.fr/tarifs). Les licences payantes se comptent en postes et
+   sont perpétuelles ; chacune couvre les versions publiées jusqu'à la date qu'elle porte.
+   Les cartes produites se diffusent librement, sous réserve des droits attachés aux données
+   cartographiques tierces (fichier NOTICE).
+
+macOS : pas encore couvert par cette notice.
+
+
+ENGLISH - Windows
+-----------------
+
+MapeXlsm is an Excel add-in for thematic mapping: it draws maps inside the workbook, colors
+them from your data and lays them out for printing. Once the add-in is installed, the
+Documentation button of the MapeXlsm tab opens the full guide.
+
+Requirements: Microsoft Excel 2016 or later, on Windows, with macros enabled.
+
+The zip holds this notice and a MapeXlsm folder, to be copied as it is:
+  MapeXlsm.xlam               the add-in
+  MapeXlsm_Sources.xlsx       the map sources shipped with it
+  MapeXlsm_References.xlsx    the reference data (code spaces, code lists)
+  INSTALL.txt                 this notice
+  LICENSE                     the license (MapeXlsm License 1.0)
+  NOTICE                      third-party components and map data attributions
+The first three files must stay together, in the same folder.
+
+Reading this notice from inside the zip? There is nothing to extract beforehand: keep it open and
+follow the steps. It is also on the download page.
+
+1. UNBLOCK THE ZIP.
+   Right-click the zip file > Properties > General tab > tick "Unblock" > OK.
+   Otherwise Windows marks every file of the zip as coming from the Internet, and Excel refuses
+   to run the add-in. If the box is not there, there is nothing to unblock.
+
+2. CLOSE EXCEL.
+
+3. COPY THE MapeXlsm FOLDER INTO EXCEL'S ADD-INS FOLDER.
+   Double-click the zip: it opens like a folder. Right-click the MapeXlsm folder it holds > Copy.
+   Then click in the address bar of File Explorer, at the top, paste
+      %AppData%\Microsoft\AddIns
+   press Enter, and paste the folder (Ctrl+V).
+   (This folder is hidden: browsing will not show it, hence the address to paste. If Windows
+   cannot find it, paste %AppData%\Microsoft and create an AddIns folder there first.)
+   Do not use "Extract All": Windows would create a folder somewhere else.
+
+4. TURN THE ADD-IN ON.
+   Open Excel and create a new blank workbook: with no workbook open, Excel gives no access to the
+   list of add-ins. Then File > Options > Add-ins > at the bottom, Manage: "Excel Add-ins" > Go >
+   Browse... The window should open on the AddIns folder: open MapeXlsm and pick MapeXlsm.xlam >
+   OK. Check that MapeXlsm is ticked > OK.
+   The MapeXlsm tab appears in the ribbon. This step is needed only once.
+
+UPDATING
+   Repeat steps 1 to 3 with the new zip, and agree to replace the existing files. Nothing else to
+   do: Excel finds the add-in in place at the next start.
+
+YOUR FILES
+   The sources and lists you create, your settings and your license are kept apart, in
+      %AppData%\MapeXlsm
+   Neither an update nor the removal of the add-in touches them. Keep a copy of
+   MapeXlsm_MySources.xlsx, your personal library, created when first needed.
+
+TROUBLESHOOTING
+ - At startup, "Microsoft has blocked macros from running because the source of this file is
+   untrusted", or the add-in is ticked but no tab appears: the zip was not unblocked.
+   Close Excel, right-click MapeXlsm.xlam > Properties > tick "Unblock" > OK, restart Excel.
+ - "MapeXlsm is already running": only one copy of the add-in can run in an Excel.
+   The message names the one already open and how to use the other instead.
+ - At startup, a message reports a file not found, not recognised or of another version:
+   copy the files of the zip's MapeXlsm folder again, in the installed version, into the folder the
+   message names (normally %AppData%\Microsoft\AddIns\MapeXlsm).
+
+UNINSTALLING
+   File > Options > Add-ins > Go > untick MapeXlsm, close Excel, then delete the folder
+   %AppData%\Microsoft\AddIns\MapeXlsm. Your files stay in %AppData%\MapeXlsm: a new installation
+   finds them again. To erase everything, delete that folder too.
+
+LICENSE
+   MapeXlsm License 1.0 (LICENSE file, or https://mapexlsm.fr/licence). Personal use is free.
+   Institutional use requires an institutional license, issued on quote; commercial use, a
+   company's internal use included, requires a commercial license at the published price
+   (https://mapexlsm.fr/tarifs). Paid licenses are counted in seats and are perpetual; each
+   covers the releases published up to the date it states. Maps produced with MapeXlsm can be
+   shared freely, subject to the rights attached to third-party map data (NOTICE file).
+
+macOS: not covered by this notice yet.
