@@ -44,6 +44,11 @@ Private Const clCT_STDMODULE            As Long = 1
 Private Const clCT_CLASSMODULE          As Long = 2
 Private Const clCT_MSFORM               As Long = 3
 
+
+'--------------------------------------
+' Methods
+'--------------------------------------
+
 '----------------------------------------------------------
 '-- Purpose       : Reimports every module staged in _tmp_src : the current component is
 '                   exported to a timestamped restore folder, removed, and replaced by the

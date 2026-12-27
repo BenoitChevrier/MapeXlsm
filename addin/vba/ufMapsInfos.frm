@@ -13,11 +13,6 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
-
-
-
-
-
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
 ' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
@@ -326,8 +321,8 @@ Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
                     Err.Raise peERR_ERRHDL_CODENBR_SHEETNOTFOUND, Me.Name & ".UserForm_QueryClose", _
                         "Map source not found : " & cmxMpSrcSht.SourceSheetCodeName & _
                         " (" & cmxMpSrcSht.SourceSheetName & ") - its library may be missing."
+                '-- the working copy is made by mxMaps>ProcessMapSources, once this modal form is gone
                 .BeingModifiedMapSrcKey = .MapsLibraries.MakeMapSourceKey(oSrcSht)
-                .MapsLibraries.CopySheetToActiveWorkbook oSrcSht
                 End With
             
             End Select

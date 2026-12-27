@@ -31,6 +31,11 @@ Private Const clVBExt_pk_Let            As Long = 1
 Private Const clVBExt_pk_Set            As Long = 2
 Private Const clVBExt_pk_Get            As Long = 3
 
+
+'--------------------------------------
+' Methods
+'--------------------------------------
+
 '----------------------------------------------------------
 '-- Purpose       : Whether Excel runs as 32 or 64 bits, told by Application.Hinstance
 '-- Prerequisites : none

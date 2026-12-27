@@ -127,8 +127,9 @@ Private Sub coAppEvent_WorkbookActivate(ByVal wb As Workbook)
 '     reached in time
         If .GuardSheetSwitch(True) Then Exit Sub
 
-'---- A shipped library the user has just shown : warned once that nothing typed into it will be saved
-        .MapsLibraries.WarnShippedLibraryShown wb
+'---- A shipped library the user has just shown : warned once that nothing typed into it will be saved. The
+'     add-in shows one for a moment to copy a sheet out of it : nothing to say then
+        If Not .IsSheetSwitchByCodeHoldActive Then .MapsLibraries.WarnShippedLibraryShown wb
 
 '---- Unprotect protected maps : the map sheets go back to the working state before anything reads
         .SetWorkbookMapsProtection wb, False
@@ -138,6 +139,10 @@ Private Sub coAppEvent_WorkbookActivate(ByVal wb As Workbook)
         If Not .ActiveMap Is Nothing Then
             If Not .ActiveMap.MapSheet.Parent Is wb Then .LeaveActiveMap
         End If
+
+'---- A sheet the user has just copied into this workbook gets its codename, so its type
+        If Not .IsSheetSwitchByCodeHoldActive And Not .MapDrawingInProgress Then _
+            .MapsSheets.NameCopiedSheet wb.ActiveSheet, .SheetSwitchOrigin
 
 '---- Initializes ThisWorkBook.Maps.ActiveMap if the active sheet is a map and handles custom ribbon visibility
     Select Case True
@@ -322,6 +327,8 @@ Dim bSaved As Boolean
     If cbSavingByCode Then Exit Sub                 'the save this sink runs itself
     If wb Is ThisWorkbook Then Exit Sub
     If ThisWorkbook.Maps Is Nothing Then Exit Sub
+    '-- a map the user copied and never activated since : the file never holds one without a codename
+    ThisWorkbook.Maps.MapsSheets.NameCopiedMaps wb
     If Not WorkbookHasMaps(wb) Then Exit Sub
 
     If SaveAsUI And (wb Is ActiveWorkbook) Then
@@ -404,8 +411,7 @@ Private Sub coAppEvent_WorkbookNewSheet(ByVal wb As Workbook, ByVal sh As Object
 '---- Hides custom ribbon
     mmodCustomRibbon.DisplayMapeXlsmTab '.HideMapeXlsmTab
     
-'---- Swaps the inserted blank sheet for a copy of the type's template (Excel generates the
-'     codename, root preserved - no VBProject access)
+'---- Swaps the inserted blank sheet for a copy of the type's template
     Select Case .MapSheetToAddType
 
         Case peOBJ_MTYPES_SHTTYPE_STANDARDXL
@@ -474,6 +480,10 @@ Private Sub coAppEvent_SheetActivate(ByVal sh As Object)
     '-- The guard (mxMaps>GuardSheetSwitch) : a switch by code goes on ; a running operation, or
     '   windows open on the sheet left, let the user go on or send him back
     If .GuardSheetSwitch Then Exit Sub
+
+    '-- A sheet the user has just duplicated gets its codename, so its type : everything below reads it
+    If Not .IsSheetSwitchByCodeHoldActive And Not .MapDrawingInProgress Then _
+        .MapsSheets.NameCopiedSheet sh, .SheetSwitchOrigin
 
     '-- Clears MapShapesAttributes snapshot before leaving the map
     '   .ActiveMap here is still the map being lef, before .SetActiveMap below).

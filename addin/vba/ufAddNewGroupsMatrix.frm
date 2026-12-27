@@ -13,11 +13,6 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
-
-
-
-
-
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
 ' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0

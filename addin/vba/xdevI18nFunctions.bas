@@ -25,7 +25,9 @@ Const msngFRAMEINSET As Single = 12          'points a frame's caption cannot us
 Const msngTABINSET As Single = 12            'points a tab adds around its caption
 
 
-
+'--------------------------------------
+' Methods
+'--------------------------------------
 
 '----------------------------------------------------------
 '-- Purpose       : dev : audits the i18n keys the forms derive from their controls' names - the ones

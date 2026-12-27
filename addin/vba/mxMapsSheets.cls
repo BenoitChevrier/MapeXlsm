@@ -51,6 +51,25 @@ Attribute VB_Exposed = True
 '                                        ByVal sShtCodeName As String) As String        : codename -> visible sheet name
 ' Public  GetSheetCodeNameFromName      (ByRef oWbk As Workbook, _
 '                                        ByVal sSheetName As String) As String          : visible sheet name -> codename
+' Public  CodeNamePrefixOf              (ByVal sSheetCodeName As String) As String      : the type prefix of a codename, "" for a sheet that is not MapeXlsm's
+'
+' === Codename attribution ===
+' Public  NewUserCodeName               (ByVal sPrefix As String, _
+'                                        ByRef oWbk As Workbook) As String              : a free codename for a user's sheet, serial drawn at random
+' Public  NewReservedCodeName           (ByVal sPrefix As String, _
+'                                        ByRef oWbk As Workbook) As String              : the first free codename of the serials kept for the shipped sheets
+' Public  SetSheetCodeName              (ByRef oSheet As Object, _
+'                                        ByVal sCodeName As String)                     : gives a sheet its codename ; raises when Excel did not take it
+' Public  NameCopiedSheet               (ByRef oSheet As Object, _
+'                                        ByRef oOrigin As Object)                       : names a sheet the user has just duplicated
+' Public  NameCopiedMaps                (ByRef oWbk As Workbook)                        : names every drawn map of a workbook left without a codename
+' Private WriteCodeName                 (ByRef oSheet As Object, _
+'                                        ByVal sCodeName As String) As Boolean          : tries to write a codename ; False when Excel refuses
+' Private IsCopyOf                      (ByRef oSheet As Object, _
+'                                        ByRef oOrigin As Object) As Boolean            : True when a sheet's tab name says it is a copy of another
+' Private NameWithoutCopyNumber         (ByVal sSheetName As String) As String          : "Data" for "Data (2)"
+' Private OpenHiddenIde                 ()                                              : opens the VBA editor and hides it : Excel then creates the sheets' modules
+' Private IdeWindow                     () As LongPtr                                   : the window of this Excel's VBA editor, 0 when it has none
 '
 ' === Type predicates ===
 ' Public  IsAMapeXlsmSheet              (ByVal sSheetCodeName As String) As Boolean     : True if the codename is any MapeXlsm sheet
@@ -91,11 +110,13 @@ Attribute VB_Exposed = True
 '                                        Optional ByRef oAfter As Object, _
 '                                        Optional ByVal eSheetType _
 '                                           As peOBJ_MTYPES_SHTTYPES _
-'                                            = peOBJ_MTYPES_SHTTYPE_STANDARDXL)
+'                                            = peOBJ_MTYPES_SHTTYPE_STANDARDXL, _
+'                                        Optional ByVal sCodeName As String)
 '                                                                          As Worksheet : creates a sheet (blank event-guarded, or template copy)
 ' Public  CopySheetTo                   (ByRef oSource As Object, _
 '                                        ByRef oDestWbk As Workbook, _
-'                                        Optional ByRef oAfter As Object)               : copies a sheet into oDestWbk, event-guarded
+'                                        Optional ByRef oAfter As Object, _
+'                                        Optional ByVal sCodeName As String)            : copies a sheet into oDestWbk, event-guarded, and gives the copy its codename
 ' Private IsHiddenBehindItsWindow       (ByRef oWbk As Workbook) As Boolean             : True when the workbook is hidden behind its only window
 ' Public  SaveAddIn                     ()                                              : saves the add-in ; IsAddin reasserted, write failure reported
 ' Public  DeleteSheet                   (ByRef oSheet As Object, _
@@ -113,6 +134,23 @@ Attribute VB_Exposed = True
 
 Option Explicit
 
+'----- Class imported functions : the window of the VBA editor (Me>OpenHiddenIde)
+#If Mac Then
+    ' user32 and kernel32 are Windows-only : on Mac the editor is opened and stays open
+#ElseIf VBA7 Then
+    Private Declare PtrSafe Function FindWindowEx Lib "user32" Alias "FindWindowExA" (ByVal hWndParent As LongPtr, ByVal hWndChildAfter As LongPtr, ByVal lpszClass As String, ByVal lpszWindow As String) As LongPtr
+    Private Declare PtrSafe Function GetWindowThreadProcessId Lib "user32" (ByVal hWnd As LongPtr, ByRef lpdwProcessId As Long) As Long
+    Private Declare PtrSafe Function GetCurrentProcessId Lib "kernel32" () As Long
+    Private Declare PtrSafe Function IsWindowVisible Lib "user32" (ByVal hWnd As LongPtr) As Long
+    Private Declare PtrSafe Function ShowWindow Lib "user32" (ByVal hWnd As LongPtr, ByVal nCmdShow As Long) As Long
+#Else
+    Private Declare Function FindWindowEx Lib "user32" Alias "FindWindowExA" (ByVal hWndParent As Long, ByVal hWndChildAfter As Long, ByVal lpszClass As String, ByVal lpszWindow As String) As Long
+    Private Declare Function GetWindowThreadProcessId Lib "user32" (ByVal hWnd As Long, ByRef lpdwProcessId As Long) As Long
+    Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
+    Private Declare Function IsWindowVisible Lib "user32" (ByVal hWnd As Long) As Long
+    Private Declare Function ShowWindow Lib "user32" (ByVal hWnd As Long, ByVal nCmdShow As Long) As Long
+#End If
+
 '----- Class constants
 '-- Sheet CodeName prefixes
 Private Const ciPREFIX_CODENAME_LEN                 As Integer = 4      'every MapeXlsm sheet codename prefix is 4 chars
@@ -126,6 +164,15 @@ Private Const csPREFIX_CODENAME_GRPSMATRIXSHEET     As String = "GMtx"  'Groups 
 Private Const csPREFIX_CODENAME_CODELISTSHEET       As String = "Code"  'Code list (the valid codes of a code space) CodeName prefix
 '-- Sheet template serial number
 Private Const csTEMPLATE_SERIAL                     As String = "0000"  'reserved serial of the add-in template sheets
+'-- Serial ranges : the shipped sheets keep the serials up to 2999, a user's sheet draws its own above
+Private Const ciSERIAL_RESERVED_MAX                 As Integer = 2999
+Private Const ciSERIAL_USER_MIN                     As Integer = 3000
+Private Const ciSERIAL_USER_MAX                     As Integer = 9999
+Private Const csSERIAL_FORMAT                       As String = "0000"
+'-- The VBA editor (Me>OpenHiddenIde)
+Private Const clIDE_COMMANDID                       As Long = 1695      'Excel's "Visual Basic" command
+Private Const csIDE_WINDOWCLASS                     As String = "wndclass_desked_gsk"
+Private Const clSW_HIDE                             As Long = 0
 '-- Add-in codename singleton sheets
 Private Const csCODENAME_LOCSTRINGS                 As String = "LocalizedStrings"
 '-- The credits notice a protected map sheet carries
@@ -254,6 +301,355 @@ ErrH:
     fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.GetSheetCodeNameFromName", Err.Description, Erl
 
 End Function
+
+'----------------------------------------------------------
+'-- Purpose       : The type prefix of a codename
+'-- Prerequisites : none
+'-- Invoked       : Me>CopySheetTo, >NameCopiedSheet ; mxMapsLibraries>CopySheetToActiveWorkbook, >MoveSheetToLibrary
+'-- Args          : sSheetCodeName - sheet codename
+'-- Returns       : the 4-char prefix, "" for a sheet that is not MapeXlsm's
+'----------------------------------------------------------
+Public Function CodeNamePrefixOf(ByVal sSheetCodeName As String) As String
+
+    On Error GoTo ErrH:
+
+    If IsAMapeXlsmSheet(sSheetCodeName) Then CodeNamePrefixOf = Left$(sSheetCodeName, ciPREFIX_CODENAME_LEN)
+
+    Exit Function
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.CodeNamePrefixOf", Err.Description, Erl
+
+End Function
+
+
+'--------------------------
+' Codename attribution
+'--------------------------
+
+'----------------------------------------------------------
+'-- Purpose       : A codename free in a workbook, for a user's sheet : the serial is drawn at random above
+'                   the serials kept for the shipped sheets
+'-- Prerequisites : none
+'-- Invoked       : Me>CopySheetTo, >NameCopiedMaps, >NameCopiedSheet ; mxMapsLibraries>NewCodeName
+'-- Args          : sPrefix - the type prefix (Me>CodeNamePrefixOf)
+'                   oWbk    - the workbook the sheet lives in
+'-- Returns       : the codename
+'-- N.B           : at random and not the first free one : two users' sheets then rarely share a codename
+'                   when they meet in one library
+'----------------------------------------------------------
+Public Function NewUserCodeName(ByVal sPrefix As String, ByRef oWbk As Workbook) As String
+
+    On Error GoTo ErrH:
+
+Static bSeeded  As Boolean
+Dim i           As Integer
+Dim iRange      As Integer
+
+    '-- once : seeded again within the same clock tick, Rnd would draw the same serials
+    If Not bSeeded Then
+        Randomize
+        bSeeded = True
+    End If
+    iRange = ciSERIAL_USER_MAX - ciSERIAL_USER_MIN + 1
+    For i = 1 To iRange
+        NewUserCodeName = sPrefix & Format$(ciSERIAL_USER_MIN + Int(Rnd * iRange), csSERIAL_FORMAT)
+        If SetSheetByCodeName(oWbk, NewUserCodeName) Is Nothing Then Exit Function
+    Next i
+
+    Err.Raise peERR_ERRHDL_CODENBR_CODENAMENOTSET, "mxMapsSheets.NewUserCodeName", _
+        "No free codename '" & sPrefix & "' in workbook '" & oWbk.Name & "'."
+
+    Exit Function
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.NewUserCodeName", Err.Description, Erl
+
+End Function
+
+'----------------------------------------------------------
+'-- Purpose       : The first codename free in a workbook among the serials kept for the shipped sheets
+'-- Prerequisites : none
+'-- Invoked       : mxMapsLibraries>NewCodeName
+'-- Args          : sPrefix - the type prefix (Me>CodeNamePrefixOf)
+'                   oWbk    - the shipped library
+'-- Returns       : the codename
+'-- N.B           : serial 0000 is left to the add-in templates
+'----------------------------------------------------------
+Public Function NewReservedCodeName(ByVal sPrefix As String, ByRef oWbk As Workbook) As String
+
+    On Error GoTo ErrH:
+
+Dim i As Integer
+
+    For i = 1 To ciSERIAL_RESERVED_MAX
+        NewReservedCodeName = sPrefix & Format$(i, csSERIAL_FORMAT)
+        If SetSheetByCodeName(oWbk, NewReservedCodeName) Is Nothing Then Exit Function
+    Next i
+
+    Err.Raise peERR_ERRHDL_CODENBR_CODENAMENOTSET, "mxMapsSheets.NewReservedCodeName", _
+        "No free codename '" & sPrefix & "' in library '" & oWbk.Name & "'."
+
+    Exit Function
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.NewReservedCodeName", Err.Description, Erl
+
+End Function
+
+'----------------------------------------------------------
+'-- Purpose       : Gives a sheet its codename
+'-- Prerequisites : the codename is free in the sheet's workbook ; no modal form displayed, as the VBA
+'                   editor may have to be opened
+'-- Invoked       : Me>CopySheetTo, >NameCopiedMaps, >NameCopiedSheet
+'-- Args          : oSheet    - the sheet
+'                   sCodeName - its codename
+'-- N.B           : Excel writes a codename only on a sheet that has its VBA module. A copy of an add-in
+'                   template has one ; the sheets of an .xlsx get theirs when the VBA editor opens
+'----------------------------------------------------------
+Public Sub SetSheetCodeName(ByRef oSheet As Object, ByVal sCodeName As String)
+
+    On Error GoTo ErrH:
+
+    If oSheet.CodeName = sCodeName Then Exit Sub
+
+    If Not WriteCodeName(oSheet, sCodeName) Then
+        OpenHiddenIde
+        If Not WriteCodeName(oSheet, sCodeName) Then _
+            Err.Raise peERR_ERRHDL_CODENBR_CODENAMENOTSET, "mxMapsSheets.SetSheetCodeName", _
+                "Excel did not give codename '" & sCodeName & "' to sheet '" & oSheet.Name & _
+                "' of '" & oSheet.Parent.Name & "' (it reads '" & oSheet.CodeName & "')."
+    End If
+
+    Exit Sub
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.SetSheetCodeName", Err.Description, Erl
+
+End Sub
+
+'----------------------------------------------------------
+'-- Purpose       : Names a sheet the user has just duplicated : Excel leaves the copy without a codename,
+'                   so without a type
+'-- Prerequisites : none
+'-- Invoked       : mxAppEventsManager>coAppEvent_SheetActivate, >coAppEvent_WorkbookActivate
+'-- Args          : oSheet  - the sheet just activated
+'                   oOrigin - the sheet just left, Nothing when unknown
+'-- N.B           : a drawn map is recognized by its backup, any other sheet by the one it was copied from.
+'                   An ordinary sheet has no codename either : it is left alone
+'----------------------------------------------------------
+Public Sub NameCopiedSheet(ByRef oSheet As Object, ByRef oOrigin As Object)
+
+    On Error GoTo ErrH:
+
+Dim oBackup As mxMapBackupSheet
+Dim oCopy   As Worksheet
+Dim oWbk    As Workbook
+Dim sPrefix As String
+Dim bIsMap  As Boolean
+
+    If TypeName(oSheet) <> "Worksheet" Then Exit Sub
+    If oSheet.Parent Is ThisWorkbook Then Exit Sub
+    If IsAMapeXlsmSheet(oSheet.CodeName) Then Exit Sub
+
+    Set oBackup = New mxMapBackupSheet
+    bIsMap = oBackup.HasMapBackup(oSheet)
+    If bIsMap Then
+        sPrefix = csPREFIX_CODENAME_MAPDRAWNSHEET
+    ElseIf IsCopyOf(oSheet, oOrigin) Then
+        sPrefix = CodeNamePrefixOf(oOrigin.CodeName)
+    Else
+        Exit Sub
+    End If
+
+    Set oCopy = oSheet
+    Set oWbk = oCopy.Parent
+    SetSheetCodeName oCopy, NewUserCodeName(sPrefix, oWbk)
+
+'---- A map copied without the add-in may be protected : it could not be loaded
+    If bIsMap Then UnprotectSheet oCopy
+
+    Exit Sub
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.NameCopiedSheet", Err.Description, Erl
+
+End Sub
+
+'----------------------------------------------------------
+'-- Purpose       : Names every drawn map of a workbook left without a codename, so that the file on disk
+'                   never holds one
+'-- Prerequisites : none
+'-- Invoked       : mxAppEventsManager>coAppEvent_WorkbookBeforeSave
+'-- Args          : oWbk - the workbook about to be saved
+'----------------------------------------------------------
+Public Sub NameCopiedMaps(ByRef oWbk As Workbook)
+
+    On Error GoTo ErrH:
+
+Dim oBackup As mxMapBackupSheet
+Dim oSheet  As Worksheet
+
+    Set oBackup = New mxMapBackupSheet
+    For Each oSheet In oWbk.Worksheets
+        If Not IsAMapeXlsmSheet(oSheet.CodeName) Then
+            If oBackup.HasMapBackup(oSheet) Then _
+                SetSheetCodeName oSheet, NewUserCodeName(csPREFIX_CODENAME_MAPDRAWNSHEET, oWbk)
+        End If
+    Next oSheet
+
+    Exit Sub
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.NameCopiedMaps", Err.Description, Erl
+
+End Sub
+
+'----------------------------------------------------------
+'-- Purpose       : Tries to write a codename
+'-- Prerequisites : none
+'-- Invoked       : Me>SetSheetCodeName
+'-- Args          : oSheet - the sheet ; sCodeName - its codename
+'-- Returns       : True when the sheet reads that codename afterwards ; False is a normal answer, a sheet
+'                   without a VBA module refuses with 1004
+'-- N.B           : _CodeName is a hidden member of Excel's Worksheet, writable without the trusted access to
+'                   the VBA project. By its name only : between brackets, VBA would evaluate it as a formula
+'----------------------------------------------------------
+Private Function WriteCodeName(ByRef oSheet As Object, ByVal sCodeName As String) As Boolean
+
+    On Error Resume Next
+    CallByName oSheet, "_CodeName", VbLet, sCodeName
+    Err.Clear
+    On Error GoTo ErrH:
+
+    WriteCodeName = (oSheet.CodeName = sCodeName)
+
+    Exit Function
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.WriteCodeName", Err.Description, Erl
+
+End Function
+
+'----------------------------------------------------------
+'-- Purpose       : True when a sheet's tab name says it is a copy of the sheet just left
+'-- Prerequisites : none
+'-- Invoked       : Me>NameCopiedSheet
+'-- Args          : oSheet  - the sheet to test
+'                   oOrigin - the sheet just left, Nothing when unknown
+'-- Returns       : Boolean
+'-- N.B           : "X" gives "X (2)" in its own workbook, and keeps its name in another one. Excel cuts a
+'                   name of 31 characters to make room for the number
+'----------------------------------------------------------
+Private Function IsCopyOf(ByRef oSheet As Object, ByRef oOrigin As Object) As Boolean
+
+Const iNAME_MAXLEN  As Integer = 31
+Dim sOriginCode     As String
+Dim sOriginName     As String
+Dim sName           As String
+
+    If oOrigin Is Nothing Then Exit Function
+
+'---- The sheet left may just have been deleted : it then answers nothing, and nothing was copied from it
+    On Error Resume Next
+    sOriginCode = oOrigin.CodeName
+    sOriginName = NameWithoutCopyNumber(oOrigin.Name)
+    Err.Clear
+    On Error GoTo ErrH:
+    If Len(sOriginName) = 0 Then Exit Function
+    If Not IsAMapeXlsmSheet(sOriginCode) Then Exit Function
+
+    sName = NameWithoutCopyNumber(oSheet.Name)
+    If sName = oSheet.Name Then
+        IsCopyOf = (sName = sOriginName) And Not (oSheet.Parent Is oOrigin.Parent)
+    ElseIf Len(oSheet.Name) = iNAME_MAXLEN Then
+        IsCopyOf = (Left$(sOriginName, Len(sName)) = sName)
+    Else
+        IsCopyOf = (sName = sOriginName)
+    End If
+
+    Exit Function
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.IsCopyOf", Err.Description, Erl
+
+End Function
+
+'----------------------------------------------------------
+'-- Purpose       : A tab name without the number Excel adds to a copy
+'-- Prerequisites : none
+'-- Invoked       : Me>IsCopyOf
+'-- Args          : sSheetName - the tab name
+'-- Returns       : "Data" for "Data (2)", the name itself when it carries no number
+'----------------------------------------------------------
+Private Function NameWithoutCopyNumber(ByVal sSheetName As String) As String
+
+    NameWithoutCopyNumber = sSheetName
+    If sSheetName Like "?* (#)" Or sSheetName Like "?* (##)" Then _
+        NameWithoutCopyNumber = Left$(sSheetName, InStrRev(sSheetName, " (") - 1)
+
+End Function
+
+'----------------------------------------------------------
+'-- Purpose       : Opens the VBA editor and hides it at once : Excel then creates the VBA modules of the
+'                   sheets of every open workbook, and their codenames can be written
+'-- Prerequisites : no modal form displayed
+'-- Invoked       : Me>SetSheetCodeName
+'-- Args          : none
+'-- N.B           : needed once per workbook and session. The window flashes : it does not exist before its
+'                   first opening, so it cannot be hidden beforehand
+'-- N.B           : hidden, never closed : a close request sent to it reaches Excel itself. An editor the
+'                   user already shows stays as it is
+'----------------------------------------------------------
+Private Sub OpenHiddenIde()
+
+    On Error GoTo ErrH:
+
+#If Mac Then
+    Application.CommandBars.FindControl(id:=clIDE_COMMANDID).Execute
+#Else
+Dim bWasVisible As Boolean
+
+    If IdeWindow() <> 0 Then bWasVisible = (IsWindowVisible(IdeWindow()) <> 0)
+    Application.CommandBars.FindControl(id:=clIDE_COMMANDID).Execute
+    If Not bWasVisible Then
+        If IdeWindow() <> 0 Then ShowWindow IdeWindow(), clSW_HIDE
+    End If
+#End If
+
+    Exit Sub
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.OpenHiddenIde", Err.Description, Erl
+
+End Sub
+
+#If Mac Then
+#Else
+'----------------------------------------------------------
+'-- Purpose       : The window of the VBA editor of this Excel
+'-- Prerequisites : none
+'-- Invoked       : Me>OpenHiddenIde
+'-- Args          : none
+'-- Returns       : its handle, 0 when the editor was never opened
+'-- N.B           : searched by process : Word, or another Excel, may have its own editor open
+'----------------------------------------------------------
+#If VBA7 Then
+Private Function IdeWindow() As LongPtr
+#Else
+Private Function IdeWindow() As Long
+#End If
+
+Dim lProcessId As Long
+
+    Do
+        IdeWindow = FindWindowEx(0, IdeWindow, csIDE_WINDOWCLASS, vbNullString)
+        If IdeWindow = 0 Then Exit Function
+        GetWindowThreadProcessId IdeWindow, lProcessId
+    Loop Until lProcessId = GetCurrentProcessId()
+
+End Function
+#End If
 
 
 '--------------------------
@@ -787,7 +1183,8 @@ End Function
 Public Function SetNewSheet( _
     Optional ByRef oWbk As Workbook, _
     Optional ByRef oAfter As Object, _
-    Optional ByVal eSheetType As peOBJ_MTYPES_SHTTYPES = peOBJ_MTYPES_SHTTYPE_STANDARDXL) As Worksheet
+    Optional ByVal eSheetType As peOBJ_MTYPES_SHTTYPES = peOBJ_MTYPES_SHTTYPE_STANDARDXL, _
+    Optional ByVal sCodeName As String = vbNullString) As Worksheet
 
     On Error GoTo ErrH:
 
@@ -799,9 +1196,9 @@ Dim eAmbient As peOBJ_MTYPES_SHTTYPES
 
     If oWbk Is Nothing Then Set oWbk = ActiveWorkbook
 
-'---- Typed sheet : copy of the type's template (Excel generates a unique codename keeping the root)
+'---- Typed sheet : copy of the type's template, which CopySheetTo names
     If eSheetType <> peOBJ_MTYPES_SHTTYPE_STANDARDXL Then
-        Set SetNewSheet = CopySheetTo(TemplateSheet(eSheetType), oWbk, oAfter)
+        Set SetNewSheet = CopySheetTo(TemplateSheet(eSheetType), oWbk, oAfter, sCodeName)
         Exit Function
     End If
 
@@ -829,23 +1226,28 @@ End Function
 
 '----------------------------------------------------------
 '-- Purpose       : Copies a sheet into oDestWbk ; event-guarded (neutralizes coAppEvent_WorkbookNewSheet
-'                   auto-naming) The copy keeps the source's codename root. The source workbook gets a
-'                   visible window for the duration, Copy fails #1004 otherwise. Hiding it again marks the
-'                   workbook dirty : a caller that changed nothing must reassert Saved = True
-'-- Prerequisites : ThisWorkbook.Maps.MapSheetToAddType is restorable (saved/restored here)
+'                   auto-naming). A MapeXlsm sheet gets a new codename of the source's type. The source
+'                   workbook gets a visible window for the duration, Copy fails #1004 otherwise. Hiding it
+'                   again marks the workbook dirty : a caller that changed nothing must reassert Saved = True
+'-- Prerequisites : ThisWorkbook.Maps.MapSheetToAddType is restorable (saved/restored here) ; no modal form
+'                   displayed when the source is not an add-in template (Me>SetSheetCodeName)
 '-- Invoked       : Me>SetNewSheet ; mxMapsLibraries>CopySheetToActiveWorkbook, >MoveSheetToLibrary
 '                   ; mxMapsLocalizer>ShowLocalizedStringsForEditing ;
 '                   mxMapSourceSheet>ShowMapSourceExample ; mxMapsTranslationAuthoring (3
 '                   procedures) ; ufDataChoice>UserForm_QueryClose
-'-- Args          : oSource  - sheet to copy
-'                   oDestWbk - destination workbook
-'                   oAfter   - sheet to insert after (def. last)
+'-- Args          : oSource   - sheet to copy
+'                   oDestWbk  - destination workbook
+'                   oAfter    - sheet to insert after (def. last)
+'                   sCodeName - the copy's codename, free in oDestWbk (def. a new user codename)
 '-- Returns       : the copied worksheet
+'-- N.B           : the codename Excel leaves on a copy is never trusted : in an .xlsx it may double another
+'                   sheet's, or be empty
 '----------------------------------------------------------
 Public Function CopySheetTo( _
     ByRef oSource As Object, _
     ByRef oDestWbk As Workbook, _
-    Optional ByRef oAfter As Object)
+    Optional ByRef oAfter As Object, _
+    Optional ByVal sCodeName As String = vbNullString)
 
     On Error GoTo ErrH:
 
@@ -904,6 +1306,11 @@ Dim lErrN       As Long, sErrSrc As String, sErrDesc As String, lErrLine As Long
         Err.Raise peERR_ERRHDL_CODENBR_SHEETNOTFOUND, "mxMapsSheets.CopySheetTo", _
             "The copied sheet could not be identified in '" & oDestWbk.Name & "'."
 
+'---- Its codename, while both windows are still visible
+    If Len(sCodeName) = 0 And IsAMapeXlsmSheet(oSource.CodeName) Then _
+        sCodeName = NewUserCodeName(CodeNamePrefixOf(oSource.CodeName), oDestWbk)
+    If Len(sCodeName) > 0 Then SetSheetCodeName ws, sCodeName
+
 '---- Put the windows back, then the user's workbook back in front : copying into a workbook
 '     activates it, and the callers downstream read ActiveWorkbook
     If bToggled Then
@@ -924,6 +1331,8 @@ Dim lErrN       As Long, sErrSrc As String, sErrDesc As String, lErrLine As Long
 ErrH:
     lErrN = Err.Number: sErrSrc = Err.Source: sErrDesc = Err.Description: lErrLine = Erl
     On Error Resume Next
+    '-- a copy that could not be named does not stay behind
+    If Not ws Is Nothing Then DeleteSheet ws
     If bDstHidden Then oDestWbk.Windows(1).Visible = False
     If bSrcHidden Then oSrcWbk.Windows(1).Visible = False
     If Not oPrevActive Is Nothing Then oPrevActive.Activate

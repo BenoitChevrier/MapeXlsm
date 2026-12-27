@@ -130,6 +130,11 @@ Private Enum ceRNG_TRNSMX_ROW
     ceRNG_TRNSMX_ROW_FIRSTDATA         'first data row
 End Enum
 
+
+'--------------------------------------
+' Methods
+'--------------------------------------
+
 '----------------------------------------------------------
 '-- Purpose       : Reads the arg sheet and builds the first row ticked Build? into its target sheet,
 '                   created blank
@@ -263,7 +268,6 @@ ErrH:
     fmodErrors_DisplayError Err.Number, Err.Source, "xdevMapshaper.BuildSourcesFromArgSheet", Err.Description, Erl
 
 End Sub
-
 
 '----------------------------------------------------------
 '-- Purpose       : Builds a map source sheet from a GeoJSON file through mapshaper : filter, simplify,

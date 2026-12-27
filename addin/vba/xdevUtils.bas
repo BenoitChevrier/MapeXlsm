@@ -1,9 +1,17 @@
 Attribute VB_Name = "xdevUtils"
-'--------------------------
+'******************************************************************************
+' MapeXlsm project - (c) B. Chevrier
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
+' Licensed under the MapeXlsm License 1.0
+' https://mapexlsm.fr/licence
+' Third-party notices : see the NOTICE file
+'******************************************************************************
+
+'------------------------------------------------------------------------------
 '
-' Test module
+' Module name   :   xdevUtils
 '
-'--------------------------
+'------------------------------------------------------------------------------
 
 Option Explicit
 
@@ -20,7 +28,6 @@ End Sub
 Private Sub wk2()
     ExportSrc
     ExtractRibbonStub
-    
 End Sub
 Private Sub wk3()
     ThisWorkbook.IsAddin = False
@@ -32,51 +39,23 @@ Private Sub wk5()
     DisplayMapeXlsmTab
 End Sub
 
-Public Sub ToggleBackupGuard()
-    With ThisWorkbook.AppEvtMngr
-        .BackupGuardSuspended = Not .BackupGuardSuspended
-        Debug.Print "-- backup guard " & IIf(.BackupGuardSuspended, "SUSPENDED : the map sheets' reserved rows are open", "active")
-    End With
+Private Sub wk1()
+
 End Sub
 
 Private Sub wk3456()
 
-MsgBox ThisWorkbook.Maps.MapsLocalizer.GetText("UFM_UFFORMTG_CTL_TTIP_CMBBOX_GRPCALC")
-
 End Sub
-
-'============================================
 
 Private Sub wk78()
-    'xdevMapshaper.SetTargetLibraryToProduct
     BuildSourcesFromArgSheet
 End Sub
-
-'============================================
 
 Private Sub wk56()
     'injecterrors
     SmokeBaseline
     SmokeDrawMapWithRepresentation "MapS0015", "Test", XlChartType.xlBubble, "Grps0003"
     SmokeBaseline
-End Sub
-
-Private Sub wk1()
-
-Dim l, c, v, k, m, g, t, r, sh, d, ch, s, p, dd, uf, n, i, co, pt, sc, b, bo, ws
-Dim la As Double, lo As Double, x, y As Double
-
-For Each v In Array("2070", "3082", "1040", "1043", "1030", "1053", "1044", "1029", "1045", "1048", "1050", "1032", "1026", "1038"): xdevAuditUiOverflow CStr(v): Next
-
-End Sub
-
-Public Sub ProbeGeocodedIDs()
-Dim mxGC As mxGeoCodedShape
-    With ThisWorkbook.Maps.ActiveMap
-        For Each mxGC In .GeocodedShapes
-            Debug.Print mxGC.ShapeUID, Len(mxGC.ShapeUID), .MapIDsHandler.HasIDAMapObjectPrefix(mxGC.ShapeUID)
-        Next
-    End With
 End Sub
 
 Private Sub wk45()
@@ -94,12 +73,11 @@ Private Sub injecterrors()
     ResetMapsAndAppEvents
 End Sub
 
-Private Sub wk101()
-    On Error GoTo ErrH:
-    ThisWorkbook.Maps.ActiveMap.MapFormatter.Order
-    Exit Sub
-ErrH:
-    fmodErrors_DisplayError Err.Number, Err.Source, "wk101", Err.Description, Erl
+Public Sub ToggleBackupGuard()
+    With ThisWorkbook.AppEvtMngr
+        .BackupGuardSuspended = Not .BackupGuardSuspended
+        Debug.Print "-- backup guard " & IIf(.BackupGuardSuspended, "SUSPENDED : the map sheets' reserved rows are open", "active")
+    End With
 End Sub
 
 Public Sub ResetWatch()

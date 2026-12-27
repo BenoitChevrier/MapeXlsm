@@ -4700,8 +4700,7 @@ Dim iShp            As Long
             .BeingModifiedMapSrcKey = vbNullString
 
 '---- Case a new map source is being added - or derived from one living elsewhere : the sheet
-'     moves into the target library ; Excel assigns the final codename (root preserved,
-'     renumbered on collision) ; the source is then registered
+'     moves into the target library, which gives it its final codename ; the source is then registered
         Else
             sShName = oAuthoredSrcSht.Name
             sNewSrcCode = .MapsLibraries.MoveSheetToLibrary(sShName, eLibrary)

@@ -124,6 +124,7 @@ Public Enum peERR_ERRHDL_CODENBRS
 '-- 85x : flow control - not failures
     peERR_ERRHDL_CODENBR_USERCANCELLED = vbObjectError + 850               'every long-running loop
     peERR_ERRHDL_CODENBR_TEMPDIRUNAVAILABLE = vbObjectError + 860          'fmodFilesFunctions>GetTempDir
+    peERR_ERRHDL_CODENBR_CODENAMENOTSET = vbObjectError + 861              'mxMapsSheets>SetSheetCodeName, >NewUserCodeName, >NewReservedCodeName
 
 End Enum
 

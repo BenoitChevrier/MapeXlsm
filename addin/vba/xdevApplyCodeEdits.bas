@@ -28,6 +28,7 @@ Attribute VB_Name = "xdevApplyCodeEdits"
 '
 '------------------------------------------------------------------------------
 
+
 '--------------------------------------
 ' Methods
 '--------------------------------------
@@ -38,6 +39,7 @@ Attribute VB_Name = "xdevApplyCodeEdits"
 ' Private EditedLines               (avLines, vEdit) As Variant             : the lines once the edit is applied
 ' Private ApplyToModule             (vEdit)                                 : applies one edit to its code module, in place
 ' Private LinesArray                (cLines) As Variant                     : a collection of lines as a 0-based array
+' Private ReleaseMapsAndAppEvents   ()                                      : tears the add-in's live objects down
 '--------------------------------------
 
 Option Explicit
@@ -86,6 +88,9 @@ Dim sModules    As String
         oSimulated.Item(vEdit(clEDIT_MODULE)) = EditedLines(oSimulated.Item(vEdit(clEDIT_MODULE)), vEdit)
     Next vEdit
 
+'---- The live objects go before their classes are rewritten
+    ReleaseMapsAndAppEvents
+
 '---- pass 2 : the same edits on the code modules
     For Each vEdit In cEdits
         ApplyToModule vEdit
@@ -101,6 +106,33 @@ Dim sModules    As String
 
 ErrH:
     fmodErrors_DisplayError Err.Number, Err.Source, "xdevApplyCodeEdits.ApplyCodeEdits", Err.Description, Erl
+
+End Sub
+
+'----------------------------------------------------------
+'-- Purpose       : Tears down the add-in's live objects (events sink, model, libraries)
+'-- Prerequisites : none
+'-- Invoked       : Me>ApplyCodeEdits
+'-- Args          : none
+'-- N.B           : rewriting the class of a live object resets the project without any teardown, and Excel can
+'                   then no longer quit
+'-- N.B           : nothing recreates them : the add-in stays inert until xdevUtils>ResetMapsAndAppEvents, or
+'                   until Excel is opened again
+'----------------------------------------------------------
+Private Sub ReleaseMapsAndAppEvents()
+
+    On Error GoTo ErrH:
+
+    Set ThisWorkbook.AppEvtMngr = Nothing
+    If Not ThisWorkbook.Maps Is Nothing Then
+        ThisWorkbook.Maps.ShutDown
+        Set ThisWorkbook.Maps = Nothing
+    End If
+
+    Exit Sub
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevApplyCodeEdits.ReleaseMapsAndAppEvents", Err.Description, Erl
 
 End Sub
 

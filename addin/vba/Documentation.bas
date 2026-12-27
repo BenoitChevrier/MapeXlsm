@@ -368,8 +368,7 @@ Attribute VB_Name = "Documentation"
 '@d   peFCT_GLISTS_COLINDXS is the public column contract of GetGroupsList.
 '@d   A map keeps its list by codename only (mxMap>GrpsLstSheetCodeName), resolved user libraries first
 '@d   (mxMapsLibraries>SheetByCodeName) : a list replaced in place keeps its maps. A user list holding the
-'@d   codename of a product list would shadow it for every map - codenames are minted per library, so
-'@d   the hazard exists (unmeasured).
+'@d   codename of a product list would shadow it for every map : the serial ranges keep them apart (see 2.01).
 '@d
 '@d READING GROUPS (all in mxMapSourceSheet, each a function of its arguments)
 '@d   GetNewMapGroupsBySourceID  : SourceID -> padded GroupID for a (list, group) - the membership
@@ -2003,11 +2002,9 @@ Attribute VB_Name = "Documentation"
 '@d
 '@d COMPANION SHEETS ARE POINTED, NEVER DERIVED FROM THE SERIAL, AND LOOKED FOR IN THEIR OWNER'S WORKBOOK
 '@d   A map source reaches its translation matrix through its TRANSLATIONSHEET setting, a groups list
-'@d   through its translation-sheet metadata cell - and through nothing else. Serials are handed out by
-'@d   Excel when a sheet is copied : a copy keeps its codename unless the destination already holds it,
-'@d   then only the trailing digits change, to the first free serial. MapS<n> and MapT<n> therefore
-'@d   belong to different sources as soon as matrices are created in another order (MapS0002 may
-'@d   own MapT0006) : a matrix is never paired with a source by its serial.
+'@d   through its translation-sheet metadata cell - and through nothing else. Every sheet gets its serial
+'@d   on its own (see CODENAME ATTRIBUTION below) : MapS<n> and MapT<n> belong to different sources
+'@d   (MapS0002 may own MapT0006), and a matrix is never paired with a source by its serial.
 '@d   A codename is unique within one workbook : a matrix is looked for in the workbook of its owner -
 '@d   the source (mxMapSourceSheet>MapTranslationWorkbook), the groups list
 '@d   (mxMapsGroupsListSheet>GroupsListTranslationWorkbook), the reference sheet - and nowhere else, when
@@ -2041,31 +2038,49 @@ Attribute VB_Name = "Documentation"
 '@d     save to .xlsx - which is also why two workbooks may carry the same codename (see 2.09).
 '@d   - Never call ThisWorkbook.Maps from inside mxMaps while it bootstraps : mxMaps reaches its
 '@d     members through Me.
+'@d
+'@d CODENAME ATTRIBUTION
+'@d   Serials 0000 to 2999 belong to the sheets shipped with the add-in, drawn maps aside ; a sheet made by
+'@d   the user draws its serial at random from 3000 to 9999, free in its workbook (mxMapsSheets>NewUserCodeName)
+'@d   and in every library (mxMapsLibraries>NewCodeName). The product library takes the first free
+'@d   reserved serial (>NewReservedCodeName). The ranges are a convention, not an identity : no code reads
+'@d   the serial of a sheet to know who made it.
+'@d   The codename Excel leaves on a copy is not reliable. While the VBA editor has not been opened, the
+'@d   sheets of an .xlsx have no VBA module : the copy of a template may take a codename the workbook
+'@d   already holds, and the copy of a sheet of an .xlsx has none. CopySheetTo therefore writes the
+'@d   codename itself, and NameCopiedSheet does it for a tab the user duplicated.
+'@d   |--> SetSheetCodeName : writes the hidden member _CodeName, which needs no trusted access to the VBA
+'@d   |    project ; raises CODENAMENOTSET (861) when the sheet does not read the codename afterwards
+'@d   |--> OpenHiddenIde : when Excel refuses, the sheet has no module. The VBA editor is opened, which creates
+'@d   |    the modules, and hidden at once : a short flash, once per workbook and session. It is never
+'@d   |    closed, as a close request sent to it reaches Excel. No modal form may be displayed
+'@d   |--> NameCopiedSheet (SheetActivate, WorkbookActivate) : a drawn map is recognized by its backup, any other
+'@d   |    sheet by the tab just left ("X" and "X (2)") ; an ordinary sheet is left alone
+'@d   `--> NameCopiedMaps (WorkbookBeforeSave) : the maps copied and never activated since
 
 
 '@d#2. Physical structures / 2.02 Template-copy scheme
 '@d
 '@d GOAL
-'@d   Each add-in sheet must carry a stable CodeName (its identity ; see 2.01). Assigning a CodeName
-'@d   programmatically would force the user to enable "Trust access to the VBA project object model".
-'@d   The template-copy scheme avoids that : the runtime never touches the VBProject - it copies
-'@d   pre-built template sheets whose CodeName prefix is already baked in.
+'@d   Each add-in sheet must carry a stable CodeName (its identity ; see 2.01). The runtime never touches
+'@d   the VBProject, which would force the user to enable "Trust access to the VBA project object model" :
+'@d   it copies pre-built template sheets, whose layout and VBA module come with them, and gives the copy
+'@d   its codename.
 '@d
 '@d TEMPLATES
 '@d   A template is a sheet with serial "0000" (csTEMPLATE_SERIAL) living in ThisWorkbook (the add-in),
 '@d   one per sheet type : TemplateSheet(type) ; IsATemplateSheet = serial "0000" and in ThisWorkbook.
 '@d   Templates are inert models, never live maps : LoadMap and SetActiveMap skip them.
-'@d   RULE : once copied into another workbook, a "0000" serial is a real sheet - the first
-'@d   cross-workbook copy keeps the template codename.
+'@d   RULE : in another workbook, a "0000" serial is a real sheet, never a template.
 '@d
 '@d MECHANISM
 '@d   |--> mxMapsSheets>SetNewSheet          : a new sheet = blank (event-guarded) or a template copy.
-'@d   |--> mxMapsSheets>CopySheetTo          : copies a sheet out ; the copy carries its codename across
-'@d   |                                        and is identified by name diff (see 2.01).
+'@d   |--> mxMapsSheets>CopySheetTo          : copies a sheet out ; the copy is identified by name diff
+'@d   |                                        and gets its codename (see 2.01).
 '@d   |--> mxMapsLibraries>MoveSheetToLibrary / CopySheetToActiveWorkbook : in and out of a library
-'@d   |                                        (see 2.09) ; a working copy's serial is minted in the
+'@d   |                                        (see 2.09) ; a working copy's codename is free in every
 '@d   |                                        library, so the identity seen during authoring is the one
-'@d   |                                        that lands.
+'@d   |                                        that lands in a user library.
 '@d   `--> mxMapsSheets>ReplaceSheetContents : refreshes a sheet's content while keeping its identity.
 '@d   The codename survives a copy between workbooks and a disk round-trip in .xlsx, without any
 '@d   VBProject objects - which is what made the external libraries possible.
@@ -2588,7 +2603,7 @@ Attribute VB_Name = "Documentation"
 '@d   same rule (mxMapsTranslationAuthoring>IsUserEditable) and are carried over to a derived copy
 '@d   (DeriveTranslationMatrix).
 '@d   MoveSheetToLibrary moves an authored sheet in (TargetRole) ; CopySheetToActiveWorkbook spawns a
-'@d   working copy whose serial is minted in the library.
+'@d   working copy whose codename is free in every library (NewCodeName).
 '@d   Groups lists follow the same rule : modified through a working copy, saved over a
 '@d   writable original or as a new list (see 1.021, modifying).
 '@d   A library shown for hand editing keeps the MapeXlsm tab : the groups whose commands work
@@ -3128,9 +3143,9 @@ Attribute VB_Name = "Documentation"
 '@d CANCEL AND ROLLBACK
 '@d   A cancelled or failed window leaves no half-map behind : MapDrawingInProgress cleared, ActiveMap
 '@d   Nothing, the map removed from the collection and its sheet deleted. Removing without nulling
-'@d   ActiveMap, or the reverse, would leave a dangling embryo. On error, the rollback goes through the
-'@d   map ProcessNewMap holds, never a re-resolution through ActiveSheet, which in an error state
-'@d   returns Nothing or the wrong map.
+'@d   ActiveMap, or the reverse, would leave a dangling embryo. The sheet deleted is the one AddNewMapSheet
+'@d   created and handed to ProcessNewMap, never one resolved through ActiveSheet or the model, which may
+'@d   answer a map of the user.
 '@d   MapDrawingCanceled says the user cancelled (the close box of ufMapsInfos or ufMapChoice).
 '@d   ProcessNewMap reads it to skip what follows ; a late SheetDeactivate of the sheet the user
 '@d   started from, fired after the embryo's sheet is deleted, reads it too, does nothing and lowers it.
@@ -3980,7 +3995,8 @@ Attribute VB_Name = "Documentation"
 '@d   Sources are cp1252 + CRLF : any tool that rereads them as UTF-8 destroys functional bytes.
 '@d   xdevApplyCodeEdits>ApplyCodeEdits applies the text edits of _tmp_src\code_edits.txt to the modules,
 '@d   in place : each edit replaces a block found by its content, and all of them are played in memory
-'@d   before anything is written.
+'@d   before anything is written. The add-in's live objects are torn down first, as rewriting the class of a
+'@d   live object keeps Excel from quitting ; xdevUtils>ResetMapsAndAppEvents creates them again.
 '@d
 '@d CODE AND DOCUMENTATION
 '@d   xdevCodeFunctions         xdevListClassTables (every class-header table to a sheet, with a Declared
@@ -4221,7 +4237,7 @@ Attribute VB_Name = "Documentation"
 '@w   |     open windows let the user go on or send the user back - and the handler stops there (see
 '@w   |     'conception' 3.10)
 '@w   |--> mxMapsLibraries>WarnShippedLibraryShown : a shipped library the user has just shown is read-only,
-'@w   |     said once
+'@w   |     said once - and not when the add-in shows it to copy a sheet out of it
 '@w   |--> mxMaps>SetWorkbookMapsProtection : the maps of that workbook unprotected
 '@w   |--> mxMaps>LeaveActiveMap : the active map of the workbook left is left properly - attributes saved,
 '@w   |     watch stopped (a workbook switch runs no SheetDeactivate)
@@ -4679,9 +4695,9 @@ Attribute VB_Name = "Documentation"
 '@w   |     (see 'conception' 3.05)
 '@w   |--> mxMaps>CloseUFormsBeforeLeaving : the windows open on the sheet left, closed with the user's leave
 '@w   `--> mxMaps>AddNewMapSourceSheet
-'@w        |--> mxMapsLibraries>CopySheetToActiveWorkbook (mxMapsSheets>TemplateSheet MAPSOURCE) : the serial
-'@w        |     minted in the target library (the template lives in the add-in), the copy landing in the
-'@w        |     user's workbook under the template's clean name
+'@w        |--> mxMapsLibraries>CopySheetToActiveWorkbook (mxMapsSheets>TemplateSheet MAPSOURCE) : the copy
+'@w        |     landing in the user's workbook under the template's clean name, its codename free in every
+'@w        |     library
 '@w        |--> mmodCustomRibbon>DisplayMapeXlsmTab
 '@w        `--> ufAddNewMapSource>UserForm_Activate / >UserForm_QueryClose : label, description, language
 '@w              (the content languages, mxMapsLocalizer>ContentLanguages), dynamic or static groups
@@ -5040,8 +5056,8 @@ Attribute VB_Name = "Documentation"
 '@w        |--> Range.Value : the table read - each group's labels and first non-empty taxonomy node, each
 '@w        |     sector's groups
 '@w        |--> fmodArraysFunctions>Sort : groups sorted alphabetically, stable from one generation to the next
-'@w        |--> mxMapsLibraries>CopySheetToActiveWorkbook (mxMapsSheets>TemplateSheet groups) : the list sheet
-'@w        |     minted in the library, authored in the visible workbook
+'@w        |--> mxMapsLibraries>CopySheetToActiveWorkbook (mxMapsSheets>TemplateSheet groups) : the list sheet,
+'@w        |     authored in the visible workbook
 '@w        |--> >WriteSheetLabels : the template's texts in the interface language ; translation pointer emptied
 '@w        |--> Cells (groups block) : ParentedID = token, SourceID = GroupID, labels, node ; metadata : title,
 '@w        |     language, CODESPACES (the key column's space, plus GroupID1=<space> when the groups declare
@@ -5074,7 +5090,7 @@ Attribute VB_Name = "Documentation"
 '@w        |--> >PendingGroupsListCopy : a copy still open in any workbook is named, nothing starts
 '@w        |--> mxMapsLibraries>RequiredSheetByCodeName / >LibraryOfSheet : the original and its library ;
 '@w        |     >MakeMapSourceKey : its full key kept (csBeingModifiedGroupsListKey) ; the mark cleared
-'@w        |--> mxMapsLibraries>CopySheetToActiveWorkbook : the working copy, minted in the original's library
+'@w        |--> mxMapsLibraries>CopySheetToActiveWorkbook : the working copy, under a codename of its own
 '@w        |--> Worksheet.Activate under a mxMapsSheetSwitchByCodeHold ; mmodCustomRibbon>DisplayMapeXlsmTab
 '@w        `--> MsgBox : the copy made ; a shipped original (library not writable) will become a new list
 '@w
@@ -5128,7 +5144,7 @@ Attribute VB_Name = "Documentation"
 '@w         |     stops its watch), then mxMaps>ActiveMap = Nothing for the whole wizard (see 'conception' 3.11)
 '@w         |--> mxMaps>MapDrawingInProgress = True ; >MapSourcePendingAction = ADDMAP
 '@w         |--> mxMapsSheets>DeleteSheet ; >SetNewSheet (map) : replaces the blank sheet by a map template copy
-'@w         |     carrying its name - Excel mints the codename, no VBProject access
+'@w         |     carrying its name, under a codename of its own (see 'conception' 2.01)
 '@w         |==> mxMaps>ProcessNewMap (see 'workflow' 6.2)
 '@w         `--> mmodCustomRibbon>DisplayMapeXlsmTab
 '@w
@@ -5586,6 +5602,7 @@ Attribute VB_Name = "Documentation"
 '@w > mxAppEventsManager>coAppEvent_WorkbookBeforeSave
 '@w   (any save of a workbook holding maps : Ctrl+S, Save, Save As, wb.Save by code)
 '@w   |
+'@w   |--> mxMapsSheets>NameCopiedMaps : a map the user copied and never activated since gets its codename
 '@w   |--> Save As from the active workbook : Cancel = True ; >BeginSaveProtection ;
 '@w   |     Application.Dialogs(xlDialogSaveAs).Show under cbSavingByCode ; >EndSaveProtection
 '@w   |     whatever the answer (see 'conception' 4.12)

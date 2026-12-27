@@ -149,7 +149,9 @@ Attribute VB_Exposed = True
 ' === Moving sheets ===
 ' Public  MoveSheetToLibrary            (ByVal sVisibleName As String, _
 '                                        [ByVal eRole As peOBJ_MXTPES_LIBROLES]) As String   : moves an authored sheet in ; returns its final codename
-' Public  CopySheetToActiveWorkbook     (ByVal oSourceSheet As Worksheet) As Worksheet  : spawns a working copy, serial minted in the library
+' Public  CopySheetToActiveWorkbook     (ByVal oSourceSheet As Worksheet) As Worksheet  : spawns a working copy, its codename free in every library
+' Public  NewCodeName                   (ByVal sPrefix As String, _
+'                                        ByRef oWbk As Workbook) As String              : a codename free in a workbook and in every library
 '
 '--------------------------------------
 
@@ -1996,8 +1998,8 @@ End Function
 '-- N.B           : lives here and not in mxMapsSheets : that service knows nothing of
 '                   libraries, and making it depend on peOBJ_MXTPES_LIBROLES would close a
 '                   compile-time cycle (it owns peOBJ_MTYPES_SHTTYPES, which this module needs).
-'                   The codename travels with the copy, Excel renumbering it on collision
-'                   inside the library - so the final codename is read off the moved sheet, never assumed
+'                   The sheet keeps its codename in a user library, unless one of its sheets has it ; in the
+'                   product library it takes a reserved one. The caller reads the codename returned
 '----------------------------------------------------------
 Public Function MoveSheetToLibrary( _
     ByVal sVisibleName As String, _
@@ -2008,6 +2010,7 @@ Public Function MoveSheetToLibrary( _
 Dim oLibrary        As mxMapsLibrary
 Dim oSourceSheet    As Worksheet
 Dim oMovedSheet     As Worksheet
+Dim sCodeName       As String
 
     Set oLibrary = Me.WriteTargetLibrary(eRole)
     If oLibrary Is Nothing Then Exit Function
@@ -2024,7 +2027,10 @@ Dim oMovedSheet     As Worksheet
 
     With ThisWorkbook.Maps.MapsSheets
         Set oSourceSheet = .SetSheet(ActiveWorkbook, sVisibleName)
-        Set oMovedSheet = .CopySheetTo(oSourceSheet, oLibraryWbk)
+        sCodeName = oSourceSheet.CodeName
+        If oLibrary.Role <> peOBJ_MXTPES_LIBROLE_USER Or Not oLibrary.SheetByCodeName(sCodeName) Is Nothing Then _
+            sCodeName = Me.NewCodeName(.CodeNamePrefixOf(sCodeName), oLibraryWbk)
+        Set oMovedSheet = .CopySheetTo(oSourceSheet, oLibraryWbk, , sCodeName)
         .DeleteSheet oSourceSheet
     End With
 
@@ -2040,27 +2046,22 @@ End Function
 
 '----------------------------------------------------------
 '-- Purpose       : Spawns a working copy of a sheet (add-in template, or library source)
-'                   into the ActiveWorkbook, with a codename guaranteed free against the
-'                   registered sources
-'-- Prerequisites : none
-'-- Invoked       : mxMaps>AddNewMapSourceSheet ; mxMapsGroupsListSheet>GenerateGroupsListFromMatrix,
-'                   >StartGroupsListModification ; ufMapsInfos>UserForm_QueryClose ;
+'                   into the ActiveWorkbook, with a codename free against the registered sources
+'-- Prerequisites : no modal form displayed when the sheet is a library's (mxMapsSheets>SetSheetCodeName)
+'-- Invoked       : mxMaps>AddNewMapSourceSheet, >ProcessMapSources ;
+'                   mxMapsGroupsListSheet>GenerateGroupsListFromMatrix, >StartGroupsListModification ;
 '                   xdevMapshaper>BuildSourcesFromArgSheet
 '-- Args          : oSourceSheet - the template or library sheet to spawn a copy from
 '-- Returns       : the working copy created in the ActiveWorkbook
-'-- N.B           : the codename is given in the library, not in the add-in : Excel renumbers a copy on
-'                   codename collision within a workbook, so copying into the library first yields a
-'                   serial free among the registered sources. IsAProcessedMapSourceSheet reads it to tell
-'                   a working copy from a registered source, and MoveSheetToLibrary keeps it
+'-- N.B           : the codename is free in every library, so MoveSheetToLibrary can keep it
 '----------------------------------------------------------
 Public Function CopySheetToActiveWorkbook(ByVal oSourceSheet As Worksheet) As Worksheet
 
     On Error GoTo ErrH:
 
 Dim oLibrary    As mxMapsLibrary
-Dim oMinted     As Worksheet
 Dim oDestWbk    As Workbook
-Dim bFromAddIn  As Boolean
+Dim bWasSaved   As Boolean
 
     Dim mxShtSwitchHold As mxMapsSheetSwitchByCodeHold
     Set mxShtSwitchHold = ThisWorkbook.Maps.BeginSheetSwitchByCodeHold
@@ -2071,27 +2072,19 @@ Dim bFromAddIn  As Boolean
 '     the ActiveWorkbook, so ActiveWorkbook must not be read after this point
     Set oDestWbk = ActiveWorkbook
 
-'---- Mint the serial where the registered sources live : the source own library when it has
-'     one, the target role library when spawning from an add-in template
+'---- The library the sheet comes from, Nothing for an add-in template
     Set oLibrary = Me.LibraryOfSheet(oSourceSheet)
-    If oLibrary Is Nothing Then Set oLibrary = Me.WriteTargetLibrary()
-    If oLibrary Is Nothing Then Exit Function
-
-    bFromAddIn = (oSourceSheet.Parent Is ThisWorkbook)
-    If bFromAddIn Then ThisWorkbook.IsAddin = False
+    If Not oLibrary Is Nothing Then bWasSaved = oLibrary.Workbook.Saved
 
     With ThisWorkbook.Maps.MapsSheets
-        Set oMinted = .CopySheetTo(oSourceSheet, oLibrary.Workbook)
-        Set CopySheetToActiveWorkbook = .CopySheetTo(oMinted, oDestWbk)
-        .DeleteSheet oMinted
+        Set CopySheetToActiveWorkbook = .CopySheetTo(oSourceSheet, oDestWbk, , _
+            Me.NewCodeName(.CodeNamePrefixOf(oSourceSheet.CodeName), oDestWbk))
     End With
 
-    If bFromAddIn Then ThisWorkbook.IsAddin = True
+'---- Nothing changed in the library, but showing its window for the copy marked it dirty
+    If bWasSaved Then oLibrary.Workbook.Saved = True
 
-'---- Nothing of substance changed in the library, but the copy in and out marked it dirty
-    oLibrary.Workbook.Saved = True
-
-'---- Restore the clean visible name (the intra-library mint appended " (N)" on collision)
+'---- Restore the clean visible name (a homonym in the workbook appended " (N)")
     On Error Resume Next
     CopySheetToActiveWorkbook.Name = oSourceSheet.Name
     On Error GoTo ErrH:
@@ -2105,11 +2098,41 @@ ErrH:
     Dim lErrN As Long, sErrSrc As String, sErrDesc As String, lErrLine As Long
     lErrN = Err.Number: sErrSrc = Err.Source: sErrDesc = Err.Description: lErrLine = Erl
     On Error Resume Next
-    If Not oLibrary Is Nothing Then oLibrary.Workbook.Saved = True
-    ThisWorkbook.IsAddin = True
+    If bWasSaved Then oLibrary.Workbook.Saved = True
     Application.ScreenUpdating = True
     On Error GoTo 0
     fmodErrors_RaiseError lErrN, sErrSrc, "mxMapsLibraries.CopySheetToActiveWorkbook", sErrDesc, lErrLine
+
+End Function
+
+'----------------------------------------------------------
+'-- Purpose       : A codename for a sheet about to enter a workbook : free in that workbook and in every
+'                   library, reserved serial in the product library, user serial anywhere else
+'-- Prerequisites : none
+'-- Invoked       : Me>CopySheetToActiveWorkbook, >MoveSheetToLibrary ;
+'                   mxMapsTranslationAuthoring>DeriveTranslationMatrix, >ImportTranslationMatrixToAddIn
+'-- Args          : sPrefix - the type prefix (mxMapsSheets>CodeNamePrefixOf)
+'                   oWbk    - the workbook the sheet goes to
+'-- Returns       : the codename
+'-- N.B           : free in every library, because a drawn map keeps its groups list by codename alone, the
+'                   user libraries first : a user list must not take a product list's codename
+'----------------------------------------------------------
+Public Function NewCodeName(ByVal sPrefix As String, ByRef oWbk As Workbook) As String
+
+    On Error GoTo ErrH:
+
+    If Me.LibraryOf(oWbk.Worksheets(1)) = peOBJ_MXTPES_LIBROLE_PRODUCT Then
+        NewCodeName = ThisWorkbook.Maps.MapsSheets.NewReservedCodeName(sPrefix, oWbk)
+    Else
+        Do
+            NewCodeName = ThisWorkbook.Maps.MapsSheets.NewUserCodeName(sPrefix, oWbk)
+        Loop Until Me.SheetByCodeName(NewCodeName) Is Nothing
+    End If
+
+    Exit Function
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsLibraries.NewCodeName", Err.Description, Erl
 
 End Function
 

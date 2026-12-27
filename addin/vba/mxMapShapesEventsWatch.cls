@@ -146,6 +146,7 @@ Private clLastKnownPaperSize            As Long
 Private clLastKnownOrientation          As Long
 
 Private clSuspendCount                  As Long
+Private clFailuresInARow                As Long         'errors of coCmdBrs_OnUpdate since its last complete run
 
 '-- Chart-items watch baseline (RaiseChartEvents), armed per chart
 Private clChartBubbleScale              As Long
@@ -346,14 +347,34 @@ Private Sub coCmdBrs_OnUpdate()
 EndSub:
     Set coOldSelection = Selection
     If TypeName(Selection) <> "Range" And TypeName(Selection) <> "DrawingObjects" Then csOldSelectionName = GetName(Selection)
+    clFailuresInARow = 0
     
     Exit Sub
 
 ErrH:
-    fmodErrors_DisplayError Err.Number, Err.Source, "mxMapShapesEventsWatch.coCmdBrs_OnUpdate", Err.Description, Erl
+    Dim lErrN As Long, sErrSrc As String, sErrDesc As String, lErrLine As Long
+    Dim oFailedSheet As Worksheet
+    lErrN = Err.Number
+    sErrSrc = Err.Source
+    sErrDesc = Err.Description
+    lErrLine = Erl
+    clFailuresInARow = clFailuresInARow + 1
 
+'---- Stops the watch and forgets the old selection, which may be an object that is gone
     On Error Resume Next
-    If Not coWatchedSheet Is Nothing Then StartWatching coWatchedSheet
+    Set oFailedSheet = coWatchedSheet
+    StopWatching
+    Set coOldSelection = Nothing
+    csOldSelectionName = vbNullString
+    csOldSelectionGeometry = vbNullString
+    On Error GoTo 0
+
+    fmodErrors_DisplayError lErrN, sErrSrc, "mxMapShapesEventsWatch.coCmdBrs_OnUpdate", sErrDesc, lErrLine
+
+'---- Starts it again once. This event fires at every idle tick : an error that comes straight back would show its
+'     message for ever, so the watch then stays off until the next activation of the sheet (mxMaps>SetActiveMap)
+    On Error Resume Next
+    If clFailuresInARow = 1 And Not oFailedSheet Is Nothing Then StartWatching oFailedSheet
     On Error GoTo 0
 
 End Sub

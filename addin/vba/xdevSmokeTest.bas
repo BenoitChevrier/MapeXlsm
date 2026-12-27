@@ -119,6 +119,11 @@ Public pdctMatrixKeys                   As gpcDictionary
 '   why. 40 loads of one GrpT sheet for 7 groups means something interleaves between each
 Public psMatrixSequence                 As String
 
+
+'--------------------------------------
+' Methods
+'--------------------------------------
+
 '----------------------------------------------------------
 '-- Purpose       : dev : zeroes the matrix-load counters before a draw
 '-- Invoked       : by hand, immediate window :  xdevResetMatrixLoads

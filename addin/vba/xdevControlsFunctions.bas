@@ -20,6 +20,11 @@ Option Explicit
 Private c As Collection
 Private n As Integer
 
+
+'--------------------------------------
+' Methods
+'--------------------------------------
+
 '----------------------------------------------------------
 '-- Purpose       : DEV : dumps every control of ufFormatting2 onto the active sheet, pages
 '                   included, with the container each one sits in

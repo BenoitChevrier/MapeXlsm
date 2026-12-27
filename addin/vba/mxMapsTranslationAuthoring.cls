@@ -283,7 +283,9 @@ Dim eMatrixType     As peOBJ_MTYPES_SHTTYPES
     If oMatrixSheet Is Nothing Then GoTo ClearPointer:
 
 '---- the matrix follows into the derived owner's own library
-    Set oCopiedMatrix = ThisWorkbook.Maps.MapsSheets.CopySheetTo(oMatrixSheet, oNewSheet.Parent)
+    Set oCopiedMatrix = ThisWorkbook.Maps.MapsSheets.CopySheetTo(oMatrixSheet, oNewSheet.Parent, , _
+        ThisWorkbook.Maps.MapsLibraries.NewCodeName( _
+            ThisWorkbook.Maps.MapsSheets.CodeNamePrefixOf(oMatrixSheet.CodeName), oNewSheet.Parent))
     If bList Then
         eMatrixType = peOBJ_MTYPES_SHTTYPE_GROUPSTRANSLATION
     Else
@@ -451,7 +453,8 @@ Dim bIsNew      As Boolean, bHalfMade As Boolean
         Else
             eType = peOBJ_MTYPES_SHTTYPE_GROUPSTRANSLATION
         End If
-        Set wsMtx = .MapsSheets.SetNewSheet(wbMtx, , eType)
+        Set wsMtx = .MapsSheets.SetNewSheet(wbMtx, , eType, _
+            .MapsLibraries.NewCodeName(.MapsSheets.GetSheetCodeNamePrefixFromSheetType(eType), wbMtx))
         bHalfMade = True
         wsMtx.Name = MatrixSheetName(eType, oOwnerSheet.Name, wbMtx)
     Else
@@ -916,6 +919,9 @@ Dim wsMtx As Worksheet, wsEdit As Worksheet
     .MatrixBeingEditedIsNew = False
 
     End With
+
+'---- The copy was activated before it had its codename : the ribbon reads it again
+    mmodCustomRibbon.DisplayMapeXlsmTab
 
     Exit Sub
 

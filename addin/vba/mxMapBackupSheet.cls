@@ -171,6 +171,7 @@ Private Const ciGENERALBACKUP1STROW     As Long = 600                           
 Private Const ciLABELSBACKUP1STROW      As Long = 5000                                  ': labels table first row
 Private Const ciDATABACKUP1STROW        As Long = 50000                                 ': data backup first row
 Private Const ciBACKUPGUARDROW          As Long = ciGENERALBACKUP1STROW - 1             ': guard row, just above the general blocks : reserved from it down
+Private Const csBACKUP_MARKER           As String = "ActiveMap>GrpsLstSheetCodeName"    ': label written in the project block, which tells a drawn map (Me>HasMapBackup)
 Private Const csBACKUPGUARDMARKER       As String = "MapeXlsm"                          ': what each cell of the guard row holds
 
 ' Backup columns
@@ -568,11 +569,12 @@ End Function
 '--------------------------
 
 '----------------------------------------------------------
-'-- Purpose       : True when the sheet carries a map backup block (marker = the varname
-'                   label of the map-setup zone). A MapD-rooted sheet without it is a fresh
-'                   template copy or an aborted creation - not a drawn map.
+'-- Purpose       : True when the sheet carries a map backup block (marker = the label of the
+'                   groups-list line of the project block, compared in full : a user's own data may
+'                   fill that cell). A MapD-rooted sheet without it is a fresh template copy or an
+'                   aborted creation - not a drawn map.
 '-- Prerequisites : none (reads the passed sheet directly, never resolves Me>BackupSheet)
-'-- Invoked       : mxMaps>LoadMap
+'-- Invoked       : mxMaps>LoadMap ; mxMapsSheets>NameCopiedMaps, >NameCopiedSheet
 '-- Args          : oSheet = the sheet to probe
 '-- Returns       : Boolean
 '----------------------------------------------------------
@@ -580,8 +582,10 @@ Public Function HasMapBackup(ByRef oSheet As Object) As Boolean
 
     On Error GoTo ErrH:
 
-    HasMapBackup = Len(CStr(oSheet.Cells(ceRNG_BACKUP_ROW_PROJECT_GRPLISTSHTNAME, _
-        ceRNG_BACKUP_COL_PROJECT_VARNAME).Value2)) > 0
+Dim vLabel As Variant
+
+    vLabel = oSheet.Cells(ceRNG_BACKUP_ROW_PROJECT_GRPLISTSHTNAME, ceRNG_BACKUP_COL_PROJECT_VARNAME).Value2
+    If VarType(vLabel) = vbString Then HasMapBackup = (vLabel = csBACKUP_MARKER)
 
     Exit Function
 
@@ -1883,7 +1887,7 @@ Dim oEventsOff  As gpcEventsSuspension
         .Cells(ceRNG_BACKUP_ROW_PROJECT_GRPSTATIC, _
                ceRNG_BACKUP_COL_PROJECT_VARNAME).Value = "ActiveMap>AreGroupsStatic"
         .Cells(ceRNG_BACKUP_ROW_PROJECT_GRPLISTSHTNAME, _
-               ceRNG_BACKUP_COL_PROJECT_VARNAME).Value = "ActiveMap>GrpsLstSheetCodeName"
+               ceRNG_BACKUP_COL_PROJECT_VARNAME).Value = csBACKUP_MARKER
         .Cells(ceRNG_BACKUP_ROW_PROJECT_GRPSDEFINED, _
                ceRNG_BACKUP_COL_PROJECT_VARNAME).Value = "ActiveMap>AreGroupsDefined"
         .Cells(ceRNG_BACKUP_ROW_PROJECT_GEOCODINGSOURCE, _

@@ -139,7 +139,7 @@ Attribute VB_Exposed = True
 ' Public  AddNewMapSheet                ()                                              : starts the new-map flow on the added blank sheet
 ' Public  AddNewMapSourceSheet          ()                                              : starts the add-map-source flow
 ' Public  ProcessMapSources             ()                                              : sources authoring : the objects form, then the step it chose
-' Public  ProcessNewMap                 ()                                              : runs the new-map wizard (choice + data)
+' Public  ProcessNewMap                 (ByRef oMapSheet As Worksheet)                  : runs the new-map wizard (choice + data)
 ' Public  SetActiveMap                  ()                                              : sets ActiveMap + starts shapes watching
 ' Public  UnSetActiveMap                (ByRef sh As Worksheet)                         : saves attributes + stops watching
 ' Public  LeaveActiveMap                ()                                              : UnSetActiveMap + no active map
@@ -1594,6 +1594,7 @@ Public Sub AddNewMapSheet()
     On Error GoTo ErrH:
 
 Dim wsBlank    As Worksheet
+Dim wsMap      As Worksheet
 Dim sBlankName As String
 
     With Me
@@ -1617,10 +1618,11 @@ Dim sBlankName As String
 
     Application.ScreenUpdating = False
     .MapsSheets.DeleteSheet wsBlank
-    .MapsSheets.SetNewSheet(ActiveWorkbook, , peOBJ_MTYPES_SHTTYPE_MAP).Name = sBlankName
+    Set wsMap = .MapsSheets.SetNewSheet(ActiveWorkbook, , peOBJ_MTYPES_SHTTYPE_MAP)
+    wsMap.Name = sBlankName
     Application.ScreenUpdating = True
 
-    .ProcessNewMap
+    .ProcessNewMap wsMap
     DisplayMapeXlsmTab
 
     End With
@@ -1654,8 +1656,14 @@ Public Sub ProcessMapSources()
     On Error GoTo ErrH:
 
 Dim ufObjects   As ufMapeXlsmObjects
+Dim oSource     As Worksheet
 Dim eAction     As peFCT_MAPSHT_ACTTYPES
 Dim sKey        As String
+Dim sPendingKey As String
+Dim sUID        As String, sFolder As String, sFile As String, sCode As String
+
+'---- The modification already in progress, if any : given back when this one is given up
+    sPendingKey = Me.BeingModifiedMapSrcKey
 
 '---- 1. The objects form : what to do, and on what. It hides when the choice is made ; it is unloaded
 '        here, before anything else is shown
@@ -1682,9 +1690,23 @@ Dim sKey        As String
         Case peFCT_MAPSHT_ACTTYPE_ACTIVATEMAPSOURCE, peFCT_MAPSHT_ACTTYPE_MODIFYMAPSOURCE
         '-- ufMapsInfos reads its action here for its whole life, QueryClose included
             Me.MapSourcePendingAction = eAction
+            Me.BeingModifiedMapSrcKey = vbNullString
             Load ufMapsInfos
             ufMapsInfos.Show
             Me.MapSourcePendingAction = peFCT_MAPSHT_ACTTYPE_NONE
+        '-- the working copy is made here, the form gone : naming it may open the VBA editor, which a modal
+        '   form forbids
+            If Len(Me.BeingModifiedMapSrcKey) = 0 Then
+                Me.BeingModifiedMapSrcKey = sPendingKey
+            Else
+                Me.MapsLibraries.GetMapSourceKeyComponents Me.BeingModifiedMapSrcKey, sUID, sFolder, sFile, sCode
+                Set oSource = Me.MapsLibraries.SheetByFullKey(sUID, sFolder, sFile, sCode)
+                If oSource Is Nothing Then _
+                    Err.Raise peERR_ERRHDL_CODENBR_SHEETNOTFOUND, "mxMaps.ProcessMapSources", _
+                        "Map source '" & sCode & "' not found in " & sFolder & sFile & "."
+                Me.MapsLibraries.CopySheetToActiveWorkbook oSource
+                mmodCustomRibbon.DisplayMapeXlsmTab
+            End If
 
         Case peFCT_MAPSHT_ACTTYPE_EDITTRANSMATRIX
             Me.MapsTranslationAuthoring.EditTranslationMatrixByKey sKey
@@ -1708,6 +1730,7 @@ ErrH:
     Dim lErrN As Long, sErrSrc As String, sErrDesc As String, lErrLine As Long
     lErrN = Err.Number: sErrSrc = Err.Source: sErrDesc = Err.Description: lErrLine = Erl
     Me.MapSourcePendingAction = peFCT_MAPSHT_ACTTYPE_NONE
+    Me.BeingModifiedMapSrcKey = sPendingKey
     fmodErrors_RaiseError lErrN, sErrSrc, "mxMaps.ProcessMapSources", sErrDesc, lErrLine
 
 End Sub
@@ -1716,9 +1739,10 @@ End Sub
 '-- Purpose       : Initiliazes a new map, opening successively ufMapChoice and ufDataChoice
 '-- Prerequisites : Me>MapDrawingCanceled, ThisWorkbook>Maps>ActiveMap, Me>MapDrawingInProgress
 '-- Invoked       : Me>AddNewMapSheet
-'-- Args          : none
+'-- Args          : oMapSheet - the sheet just created for the map : the only one a cancellation or an
+'                               error deletes
 '------------------------------------------------
-Public Sub ProcessNewMap()
+Public Sub ProcessNewMap(ByRef oMapSheet As Worksheet)
 
     On Error GoTo ErrH:
 
@@ -1747,9 +1771,9 @@ Public Sub ProcessNewMap()
     '-- Handles drawing cancelation ...
     If .MapDrawingCanceled Then
         ' Removes added mxMap from Me
-        .RemoveMap .MapForSheet(ActiveSheet)
+        .RemoveMap .MapForSheet(oMapSheet)
         ' Deletes new worksheet
-        Me.MapsSheets.DeleteSheet ActiveSheet
+        Me.MapsSheets.DeleteSheet oMapSheet
         'NB : .MapDrawingCanceled is handled in Me.coAppEvent_SheetDeactivate : see comment at the begining of procedure
         GoTo ExitSub:
     '-- ... else draws new map
@@ -1778,7 +1802,6 @@ ExitSub:
 ErrH:
 '---- Captures the error first : the rollback below resets Err
     Dim sErrSrc As String, sErrDesc As String, lErrN   As Long, lErrLine As Long
-    Dim oFailedMapSheet As Worksheet
     lErrN = Err.Number: sErrSrc = Err.Source: sErrDesc = Err.Description: lErrLine = Erl
 
     Me.MapDrawingInProgress = False    'never leak an open drawing window on error
@@ -1788,9 +1811,7 @@ ErrH:
 '     map with no backup - which LoadMap would refuse to reload anyway - and its whole object
 '     graph alive for the rest of the session. Remove also severs SourceSheetForNewMap
     On Error Resume Next
-'---- Captures the sheet before the rollback : ReleaseMap nulls the map's own MapSheet
     If Not Me.ActiveMap Is Nothing Then
-        Set oFailedMapSheet = Me.ActiveMap.MapSheet
         '-- Pass the object we hold : resolving through ActiveSheet is fragile in an
         '   error state (and pointless - RemoveMap also nulls ActiveMap when identical)
         Me.RemoveMap Me.ActiveMap
@@ -1804,7 +1825,8 @@ ErrH:
     '---- Release build : a half-drawn map has no backup, LoadMap refuses to reload it, and it
     '     raises on every SheetActivate. Removing the sheet is the only clean end state.
     '     Debug builds keep it so the failure can be inspected
-        If Not oFailedMapSheet Is Nothing Then Me.MapsSheets.DeleteSheet oFailedMapSheet
+    '     The sheet created for this map, never the one its model answers : that one may be the user's
+        If Not oMapSheet Is Nothing Then Me.MapsSheets.DeleteSheet oMapSheet
     #End If
 
     On Error GoTo 0

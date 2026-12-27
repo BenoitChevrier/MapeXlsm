@@ -14,12 +14,6 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
-
-
-
-
-
-
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
 ' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
@@ -491,7 +485,7 @@ Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
 Dim oCtrl               As MSForms.control
 Dim gpcTbl              As gpcTable
 Dim avTmp()
-Dim sSourceSheetName    As String
+Dim oBackupCopy         As Worksheet
 Dim sFrameSerial        As String
 Dim i                   As Long
 
@@ -652,11 +646,11 @@ Dim i                   As Long
         If Not cpSkipBackupSheetPrompt Then _
             bMakeBackupSheet = (MsgBox(GetText("UFM_UFDCHOIC_MSG_TEXT_ADDBACKUPSHEET"), vbYesNo + vbQuestion) = vbYes)
         If bMakeBackupSheet Then
-            sSourceSheetName = ActiveSheet.Name
             Application.EnableEvents = False
-            ThisWorkbook.Maps.MapsSheets.CopySheetTo _
-               ThisWorkbook.Maps.MapsSheets.SetSheet(ActiveWorkbook, sSourceSheetName), ActiveWorkbook
-            ActiveSheet.Visible = False
+            Set oBackupCopy = ThisWorkbook.Maps.MapsSheets.CopySheetTo(.MapSheet, .MapSheet.Parent)
+            '-- the map first : hiding the active sheet would leave the user on its neighbour
+            .MapSheet.Activate
+            oBackupCopy.Visible = xlSheetHidden
             Application.EnableEvents = True
         End If
     End If

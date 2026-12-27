@@ -17,6 +17,11 @@ Attribute VB_Name = "xdevProjectObjectsTests"
 
 Option Explicit
 
+
+'--------------------------------------
+' Methods
+'--------------------------------------
+
 #If mxDEBUG Then
 
 '----------------------------------------------------------
