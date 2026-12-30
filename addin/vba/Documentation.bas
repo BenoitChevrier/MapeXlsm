@@ -1,8 +1,8 @@
 Attribute VB_Name = "Documentation"
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -2212,7 +2212,7 @@ Attribute VB_Name = "Documentation"
 '@d TWO WAYS TO RUN MAPSHAPER
 '@d   > Manual flow (user and dev feature) : the user runs Mapshaper and hands the outputs to the assistant
 '@d     (mxMapsSvgImport>ImportSvgInteractive).
-'@d   > Industrial flow (dev only) : xdevMapshaper pilots Mapshaper from VBA, driven by the arg sheet (see 2.05).
+'@d   > Industrial flow (dev only) : xdevImportSVG pilots Mapshaper from VBA, driven by the arg sheet (see 2.05).
 '@d   It stays out of the User build : a macro that writes a script and launches PowerShell is the behavioural signature of malware.
 '@d
 '@d COMMAND RULES (learned the hard way)
@@ -2261,9 +2261,9 @@ Attribute VB_Name = "Documentation"
 '@d   the Dir$ guard upstream is what fails loud. A Natural Earth .dbf is padded with NUL, not with spaces.
 
 
-'@d#2. Physical structures / 2.05 Scripted source import (the arg sheet and xdevMapshaper)
+'@d#2. Physical structures / 2.05 Scripted source import (the arg sheet and xdevImportSVG)
 '@d
-'@d   DEV ONLY - xdevMapshaper is excluded from the User build, deliberately : a macro that writes a
+'@d   DEV ONLY - xdevImportSVG is excluded from the User build, deliberately : a macro that writes a
 '@d   script and launches PowerShell is the behavioural signature of malware (AV / EDR, corporate macro
 '@d   policies). End users take the manual flow (see 2.04).
 '@d
@@ -2273,7 +2273,7 @@ Attribute VB_Name = "Documentation"
 '@d   automatically - one row at a time (TestingMap is unique) ; only the final import into a library
 '@d   stays manual. Columns (enum ceRNG_SVGIMP_COL_ARGMTS, 26) :
 '@d     Build?(x) | target sheet (checked against the naming grammar, see 'workflow' 7.7) | codename of
-'@d     its source | label | GeoJson - a path from the geodata root (xdevMapshaper>GeodataRoot) |
+'@d     its source | label | GeoJson - a path from the geodata root (xdevImportSVG>GeodataRoot) |
 '@d     -filter JS | id field | EPSG or +proj= | levels "N0|N1|..." | name field | simplify (optional -
 '@d     empty = none, no forced default) | background = the mode as an integer (peOBJ_MTYPES_BGSMODES) |
 '@d     debug | source | licence | attribution | source last modified | taxonomy node ID | map language
@@ -3534,8 +3534,10 @@ Attribute VB_Name = "Documentation"
 '@d         the full proc chain + line number. The User build appends that detail to MapeXlsm_errors.log,
 '@d         next to the add-in (one generation kept past 1 MB), and shows one translated sentence with a
 '@d         short code (MX<n> for a product error) and the log path ; the errors whose description is a
-'@d         sentence written for the user (SOURCESHEETNOTFOUND, SVGPATHUNKNOWNTOKEN) show it as it is. A log
-'@d         that cannot be written shows the full detail instead.
+'@d         sentence written for the user (SOURCESHEETNOTFOUND, SVGPATHUNKNOWNTOKEN) show it as it is. When
+'@d         the log cannot be written there, the entry goes to the user's own folder
+'@d         (fmodFilesFunctions>GetPersonalDir) with the reason ; when that fails too, the full detail and
+'@d         both reasons are shown.
 '@d
 '@d THE HANDLER PATTERN
 '@d   Sub Foo()
@@ -3601,7 +3603,7 @@ Attribute VB_Name = "Documentation"
 '@d
 '@d 2. COLINDXS enums duplicate a sheet-range enum - keep both in sync on any layout change
 '@d    peFCT_TRNSMX_COLINDXS (mxMapsLocalizer) = ceRNG_TRNSMX_COL (mxMapsTranslationAuthoring, and its
-'@d      twin in xdevMapshaper)
+'@d      twin in xdevImportSVG)
 '@d    peFCT_GLISTS_COLINDXS  = the groups block of ceRNG_GLISTS_COL (mxMapsGroupsListSheet)
 '@d    taxonomy array indexes = ceRNG_MPSTXO_COL (mxMapsTaxonomySheet)
 '@d    reference data array indexes = ceRNG_CDSPCS_COL / ceRNG_SCTTYP_COL (mxMapsCodeSpacesSheet)
@@ -3983,20 +3985,24 @@ Attribute VB_Name = "Documentation"
 '@d
 '@d THE WORKBENCH
 '@d   The working add-in lives in _workbench, beside the repository and outside it, with _tmp_src, the
-'@d   staging folder of xdevReimport. The repository is found by its content, whatever its name : the one
+'@d   staging folder of xdevImportModules. The repository is found by its content, whatever its name : the one
 '@d   sibling folder holding addin\ and libraries\ (xdevBuildAddIn>RepoBesideWorkbench, which raises ;
 '@d   mxMapsLibraries>DevLibrariesFolder, its twin, which answers "" and leaves the startup check to report).
 '@d   The archives - the sources before each export, the replaced add-ins, the library versions - go to
 '@d   _archives_dev, beside the repository (xdevBuildAddIn>ArchiveFolder).
 '@d
 '@d SOURCES ROUND-TRIP
-'@d   xdevReimport>xdevReimportTmpSrc reimports every module staged in _tmp_src, one at a time, keeping a
-'@d   restorable copy of what it replaces (self-contained too : it runs while components are removed).
+'@d   xdevImportModules>xdevReimportTmpSrc reimports every module staged in _tmp_src, one at a time, keeping a
+'@d   restorable copy of what it replaces (self-contained too : it runs while components are removed). It
+'@d   tears the add-in's live objects down first, as xdevImportCodeEdits does below.
 '@d   Sources are cp1252 + CRLF : any tool that rereads them as UTF-8 destroys functional bytes.
-'@d   xdevApplyCodeEdits>ApplyCodeEdits applies the text edits of _tmp_src\code_edits.txt to the modules,
+'@d   xdevImportCodeEdits>ApplyCodeEdits applies the text edits of _tmp_src\code_edits.txt to the modules,
 '@d   in place : each edit replaces a block found by its content, and all of them are played in memory
 '@d   before anything is written. The add-in's live objects are torn down first, as rewriting the class of a
 '@d   live object keeps Excel from quitting ; xdevUtils>ResetMapsAndAppEvents creates them again.
+'@d   xdevImportUserDoc>ImportUserDoc writes the texts of _tmp_src\user_documentation.tsv into the user
+'@d   documentation sheet : nodes found by NodeID, columns by header, everything checked before the first
+'@d   cell is written. It does not create a node.
 '@d
 '@d CODE AND DOCUMENTATION
 '@d   xdevCodeFunctions         xdevListClassTables (every class-header table to a sheet, with a Declared
@@ -4021,27 +4027,32 @@ Attribute VB_Name = "Documentation"
 '@d                             source validation)
 '@d   xdevProjectObjectsTests   probes kept for reuse (xdevProbeGroupWidth, xdevProbeCodeSpaces,
 '@d                             xdevProbeCodeLists, xdevProbeDetectCodeSpaces)
-'@d   xdevCryptoTests           the staged self-test of the licence verifier, on the vectors of
-'@d                             mx_licence_issue.py ('workflow' 7.6)
+'@d   fmodCryptoFunctions       xdevTestCryptoAll, the staged self-test of the licence verifier : dev build
+'@d                             only, under `#If mxDEBUG` ('workflow' 7.6)
 '@d   xdevUtils                 scratch macros run by hand from the Immediate window
 '@d   A probe is ported together with the code it measures, and written to survive : one raising term in a
 '@d   Debug.Print loses the whole line.
 '@d
 '@d CATALOGUE PRODUCTION
-'@d   xdevMapshaper             the scripted import and the seeded groups lists (see 2.05 / 1.021)
+'@d   xdevImportSVG             the scripted import and the seeded groups lists (see 2.05 / 1.021)
 
 
 '@d#4. Transversal / 4.12 Licensing regime and its verification
 '@d
 '@d THE REGIME
-'@d   The product ships under the MapeXlsm License 1.0 (SPDX LicenseRef-MapeXlsm-1.0). A copy with no
+'@d   The product ships under the MapeXlsm License 1.1 (SPDX LicenseRef-MapeXlsm-1.1). A copy with no
 '@d   licence code is not "without a licence" : it runs under the personal-use terms of that licence,
 '@d   which is why mxMapsLicence>Describe names the regime in every case, valid licence or not.
 '@d   peOBJ_MXTPES_LICTYPES : NONE (no code, or one that could not be trusted), COMMERCIAL (sold at the
-'@d   published price) and INSTITUTIONAL (sold on quote to a noncommercial organization). The two sold
-'@d   types grant the same rights : behaviour keys on the validity of the licence and on the releases
-'@d   it covers, never on its type. The payload signs the type so that a licence names what was sold,
-'@d   and the field set of that payload is the contract (see 'workflow' 7.6).
+'@d   published price), INSTITUTIONAL (sold on quote to a noncommercial organization) and TRIAL (free, an
+'@d   evaluation the author extended). The two sold types grant the same rights : behaviour keys on
+'@d   >IsPaidLicence and on the releases covered, never on which of the two it is. The payload signs the
+'@d   type so that a licence names what was granted, and the field set of that payload is the contract
+'@d   (see 'workflow' 7.6).
+'@d   The first 30 days of an evaluation need no code : the MapeXlsm License grants them. A TRIAL code is
+'@d   the author's written extension. It unlocks nothing - mention and protection stay - and replaces the
+'@d   personal-use line of the credits box by "evaluation until" its date. That date travels in
+'@d   UPDATES_UNTIL ; it is shown, never compared to the clock, so nothing stops when it is past.
 '@d   A licence is perpetual and counted in seats. It covers every release published up to its
 '@d   UPDATES_UNTIL date ; a later release still runs in full, but the product mention comes back. The
 '@d   regime therefore knows three states : no licence, a licence that no longer covers this release,
@@ -4060,7 +4071,7 @@ Attribute VB_Name = "Documentation"
 '@d   (xdevBuildAddIn>StampBuild), and ThisWorkbook>ReleaseDate reads it back : the two sides share a
 '@d   property name, not a compilation dependency. Both dates are ISO strings and compare as strings ;
 '@d   nothing converts them to Date, so no regional setting can interfere.
-'@d   The answer is False without a valid licence. With one, any doubt answers True : a licence without
+'@d   The answer is False without a paid licence. With one, any doubt answers True : a licence without
 '@d   a date, an add-in without the stamp - the dev build never writes one - or a date that does not
 '@d   read. A customer who paid is never penalized for a missing piece of data.
 '@d   >ProductMentionIsMandatory states the rule every caller asks : Not >CoversThisRelease. >IsValid
@@ -4072,7 +4083,7 @@ Attribute VB_Name = "Documentation"
 '@d   >ShowsProductMention and >MapsMustBeProtected are the only things a licence lets the user turn
 '@d   off :
 '@d     - the getter of the mention returns True without reading anything while the mention is
-'@d       mandatory ; the getter of the protection does so only without a valid licence. A release
+'@d       mandatory ; the getter of the protection does so only without a paid licence. A release
 '@d       the licence does not cover brings the mention back, never the protection : re-locking the
 '@d       sheets of a customer who paid would break workbooks already built ;
 '@d     - otherwise the value is read from the user library (mxMapsLibraries>ReadUserSetting). The
@@ -4081,12 +4092,12 @@ Attribute VB_Name = "Documentation"
 '@d     - an unset setting means "never answered" : the mention stays, the protection stays. The
 '@d       licensee turns them off ; they are never off by default ;
 '@d     - each setter raises (peERR_ERRHDL_CODENBR_LICENCEREQUIRED) where its getter does not read :
-'@d       the mention while it is mandatory, the protection without a valid licence. Offering the
+'@d       the mention while it is mandatory, the protection without a paid licence. Offering the
 '@d       control then is a programming fault, not a user mistake : the form disables the control,
 '@d       the setter raises (see 4.05).
 '@d   mxMapsLibraries>SaveUserSetting formats the cell Text before writing : Excel would otherwise turn
 '@d   "FALSE" into a Boolean, which CStr reads back in the system language.
-'@d   mxBackgroundShapes>ComposeCreditsText consumes the mention, mxMap>ProtectMapSheet the protection,
+'@d   mxBackgroundShapes>ComposeCreditsText consumes the mention, mxMapsSheets>ProtectMapSheet the protection,
 '@d   and nothing else reads either setting. The credits box also carries the personal-use line
 '@d   (PJT_MAPSLICN_OBJ_LBEL_PERSONALUSE) when no valid licence answers for the copy : a licensee whose
 '@d   licence no longer covers this release gets the mention back, never this line.
@@ -4095,23 +4106,24 @@ Attribute VB_Name = "Documentation"
 '@d   hiding by the selection pane (>cpMpShpsEventsWatch_VisibilityChanged) and by the ribbon
 '@d   (mmodCustomRibbon>SetMapItemVisible, which suspends the watcher). A licence that covers this
 '@d   release lets the box go, and the deletion message reminds that the data attribution stays owed.
-'@d   ufLicence>RefreshState applies the same rule : the code box stays enabled while no licence
-'@d   covers this release, for a first code as for a renewal, and the mention box is disabled while
-'@d   the mention is mandatory.
+'@d   ufLicence>RefreshState applies the same rule : the mention box is disabled while the mention is
+'@d   mandatory. The code box is always enabled : a licensee may renew before installing the release
+'@d   the renewal covers.
 '@d
 '@d THREE LAYERS OF DEFENCE, AND WHY THE FILE ONE COMES FIRST
 '@d   The observation that settles the order : a map opens without the add-in, and
 '@d   that is the ordinary case - the map goes to a client. There, no watcher runs, nothing refuses and
 '@d   nothing is reasserted, because there is no rendering at all. The protection, on the other hand,
 '@d   is written into the file : it is the only one of the three that travels. Hence, in order :
-'@d     1. the sheet protection, written in the file (mxMap>ProtectMapSheet) ;
+'@d     1. the sheet protection, written in the file (mxMapsSheets>ProtectMapSheet) ;
 '@d     2. the shape watcher, while the add-in is there (see 3.02) ;
 '@d     3. the reassertion at every render.
 '@d   The cycle is driven by the application events : mxAppEventsManager>coAppEvent_WorkbookActivate
 '@d   frees every map sheet of the workbook (mxMaps>SetWorkbookMapsProtection False) so that the add-in
 '@d   can work ; >coAppEvent_WorkbookBeforeSave protects them before every save and
 '@d   >coAppEvent_WorkbookAfterSave frees them after ; >coAppEvent_WorkbookBeforeClose protects them
-'@d   before its own save.
+'@d   before its own save. When the add-in is unticked in the Add-ins dialog, the workbooks stay open without
+'@d   it : ThisWorkbook>Workbook_BeforeClose protects them all (mxMaps>ProtectOpenWorkbooks).
 '@d   Three rules of the save pair (BeginSaveProtection / EndSaveProtection) :
 '@d     - only what it protected is freed (cNewlyProtected) : a map the user protected on purpose
 '@d       (ribbon, watcher off) stays protected ;
@@ -4126,9 +4138,9 @@ Attribute VB_Name = "Documentation"
 '@d   The disclaimer is a slanted text named "mxDisclaimer", put by mxMapsSheets>AddMapDisclaimer on
 '@d   the map's own sheet - never ActiveSheet, where a workbook closing on its data sheet would pile
 '@d   every notice - and taken off by >UnprotectSheet (>RemoveMapDisclaimer).
-'@d   The asymmetry of that pair is deliberate : freeing needs only the sheet and must not need more,
-'@d   since it runs before the maps are loaded, when mxMaps>MapForSheet still answers Nothing for every
-'@d   one of them ; protecting needs the map, because the regime it reads lives on the model.
+'@d   Both sides of that pair work on the sheet and never ask for a loaded map : freeing runs before the
+'@d   maps are loaded, and a map never activated in the session - a hidden sheet, another tab - has no
+'@d   model when the file is saved. The regime is read on mxMapsLicence, which answers for every map.
 '@d
 '@d FOUR FACTS ABOUT EXCEL PROTECTION  (none of them in Excel's documentation)
 '@d   - Shape.Locked is unique per group, not per shape. And nothing has to be locked : a shape is born
@@ -4281,6 +4293,9 @@ Attribute VB_Name = "Documentation"
 '@w   stays - the second entry exits at once when it is the add-in itself. What they share is
 '@w   the translation-matrix guard ('workflow' 4.3), which is why it is written in neither.
 '@w
+'@w > ThisWorkbook>Workbook_AddinUninstall : the add-in unticked in the Add-ins dialog - noted
+'@w   (cbIsUninstalling) for the event below, which follows it
+'@w
 '@w > ThisWorkbook>Workbook_BeforeClose
 '@w   (the add-in closes : end of the Excel session, unloaded from the Add-ins dialog, or closed by code)
 '@w   |
@@ -4299,6 +4314,9 @@ Attribute VB_Name = "Documentation"
 '@w   |--> Cancel = True : Workbook_BeforeClose returns at once - the close is cancelled ; the model, the open
 '@w   |     libraries and the ribbon pointer are all left standing, and the add-in stays usable
 '@w   |--> Set cpAppEvtMngr = Nothing : application events watch ThisWorkbook>AppEvtMngr is released
+'@w   |--> mxMaps>ProtectOpenWorkbooks : only when the add-in was unticked - in each open workbook, the active map
+'@w   |     left (attributes written), then every map sheet protected with its credits notice ; a workbook
+'@w   |     without unsaved change keeps its Saved state
 '@w   |--> mxMaps>ShutDown : the teardown ; a failure is displayed, never raised - Excel must be able to close
 '@w   |    |--> mxMaps>MatrixBeingEditedWorkbook / >MatrixBeingEditedCopyWorkbook = Nothing : no reference
 '@w   |    |     kept on a library about to close, nor on the workbook of a draft
@@ -5609,7 +5627,7 @@ Attribute VB_Name = "Documentation"
 '@w   `--> otherwise >BeginSaveProtection : the active map's attributes table written
 '@w         (mxMapShapes>SaveMapShapesAttributesTable) and its watcher suspended, when that map is in
 '@w         the workbook saved ; mxMaps>SetWorkbookMapsProtection True, listing the sheets it protected
-'@w         - each through mxMap>ProtectMapSheet and mxMapsSheets>AddMapDisclaimer, only when the
+'@w         - each through mxMapsSheets>ProtectMapSheet (>AddMapDisclaimer), loaded or not, only when the
 '@w         licence asks it (mxMapsLicence>MapsMustBeProtected) and the sheet is not protected yet
 '@w > mxAppEventsManager>coAppEvent_WorkbookAfterSave
 '@w   `--> >EndSaveProtection : mxMapsSheets>UnprotectSheet on the listed sheets only ; the watcher resumed
@@ -6219,7 +6237,9 @@ Attribute VB_Name = "Documentation"
 '@w        `--> xdevBuildAddIn>PromoteDevBuild : dev - the build promoted to the working add-in, the previous one
 '@w              archived ; not while that add-in is open (>FileLocked)
 '@w
-'@w > 3. xdevBuildAddIn>ExportSrc : re-export only, the previous src backed up
+'@w > 3. xdevBuildAddIn>ExportSrc : re-export only, the previous src backed up. As in step 1, the blank lines
+'@w   an import adds at the top of the forms and of ThisWorkbook are removed from the files
+'@w   (>StripBlankLinesAfterHeader)
 '@w
 '@w > 4. xdevBuildAddIn>xdevCheckSeedFresh : from the working .xlam - >DriftThisWorkbook / >DriftSheets /
 '@w   >DriftRefs compare the seed's ThisWorkbook, sheets and references (not cell contents)
@@ -6232,23 +6252,23 @@ Attribute VB_Name = "Documentation"
 '@w   seed the groups matrix of the ones that need it. The order is enforced by the data - the
 '@w   builder reads the arg sheet, and it writes into whatever library the role names.
 '@w
-'@w > 1. xdevMapshaper>InitArgSheet : the arg sheet, one row per source to build (columns : see 'conception' 2.05)
+'@w > 1. xdevImportSVG>InitArgSheet : the arg sheet, one row per source to build (columns : see 'conception' 2.05)
 '@w
-'@w > 2. xdevMapshaper>SetTargetLibraryToProduct / >SetTargetLibraryToUser : mxMapsLibraries>TargetRole for the
+'@w > 2. xdevImportSVG>SetTargetLibraryToProduct / >SetTargetLibraryToUser : mxMapsLibraries>TargetRole for the
 '@w   next imports (optional)
 '@w
-'@w > 3. xdevMapshaper>BuildSourcesFromArgSheet
+'@w > 3. xdevImportSVG>BuildSourcesFromArgSheet
 '@w   (the first row ticked "Build? = x" : one source at a time, a single TestingMap)
 '@w   |
 '@w   |--> mxMapsLibraries>CopySheetToActiveWorkbook (MAPSOURCE template) : a blank source sheet, named after
 '@w   |     the target
 '@w   |--> mxMapSourceSheet>SetSettingsMapLabel / >SetSettingsMapLanguage / >SetSettingsGroupsAreStatic /
 '@w   |     >SetSettingsDefaultPaperFormat / >SetSettingsDefaultPaperOrientation / >SetSettingsMapTaxonomyID :
-'@w   |     the settings of ufAddNewMapSource, written from the row (xdevMapshaper>ArgLangLCID, >ArgBool,
+'@w   |     the settings of ufAddNewMapSource, written from the row (xdevImportSVG>ArgLangLCID, >ArgBool,
 '@w   |     >ArgPaperSize, >ArgOrientation) ; the map language is a short code, or SrcLang written as is
-'@w   |--> xdevMapshaper>BuildSourceFromGeoJson : mapshaper runs, the import fills the source table and its
+'@w   |--> xdevImportSVG>BuildSourceFromGeoJson : mapshaper runs, the import fills the source table and its
 '@w   |     settings (projection, credits, translations, overlays, group field, code spaces - see 'conception' 2.04 / 2.05)
-'@w   |    `--> xdevMapshaper>CheckMapshaperVersion first : the mapshaper on the PATH must be the version the
+'@w   |    `--> xdevImportSVG>CheckMapshaperVersion first : the mapshaper on the PATH must be the version the
 '@w   |          sources are rebuilt with (0.7.51), or the build stops before it runs
 '@w   |==> mxMapSourceSheet>ControlNewMapSourceSheet (on a new mxMaps>TestingMap) : the ribbon's control - a
 '@w   |     failure stops here, the checks have reported (see 'workflow' 3.1)
@@ -6257,7 +6277,7 @@ Attribute VB_Name = "Documentation"
 '@w   `--> Cells (Build column) = "ok" : importing into the library stays manual
 '@w         (mxMapSourceSheet>FinalizeMapSource, 'workflow' 3.2)
 '@w
-'@w > 4. xdevMapshaper>SeedGroupsMatrixFromTsv(tsv, [matrix codename]) : once the groups matrix exists
+'@w > 4. xdevImportSVG>SeedGroupsMatrixFromTsv(tsv, [matrix codename]) : once the groups matrix exists
 '@w   (mxMapsGroupsListSheet>CreateGroupsMatrixSheet, 'workflow' 5.1), its three group columns filled
 '@w   from a TSV keyed by SourceID ; a sector the file omits stays out of group
 '@w
@@ -6421,13 +6441,13 @@ Attribute VB_Name = "Documentation"
 '@w   N.B. back the private key up. Losing it means no new licence can ever be issued, and the only
 '@w        way out is a new key, hence a new add-in version, hence every sold licence broken.
 '@w
-'@w > 2. issue --name --until [--seats] [--type COMMERCIAL|INSTITUTIONAL] [--kid] [--out]
+'@w > 2. issue --name --until [--seats] [--type COMMERCIAL|INSTITUTIONAL|TRIAL] [--kid] [--out]
 '@w   |--> the payload is a field list joined by the project splitters, in a fixed order :
 '@w   |     V, KID, TYPE, NAME, SEATS, UPDATES_UNTIL. That set is the contract - the field names are
 '@w   |     signed, so adding one after the first licence is sold invalidates every licence already
 '@w   |     issued. mxMapsLicence>ParsePayload reads exactly this set
 '@w   |--> --until is mandatory and checked as a real YYYY-MM-DD date : no licence leaves without the
-'@w   |     date that bounds the releases it covers
+'@w   |     date that bounds the releases it covers. For a TRIAL, that date is the end of the evaluation
 '@w   |--> the payload bytes are UTF-8, and the signature covers those bytes
 '@w   `--> the code is two base64 parts joined by a dot, JWT-style : b64(payload) "." b64(signature),
 '@w         hence pure ASCII in transit. A code crosses a mail client, a clipboard and a VBA textbox,
@@ -6442,25 +6462,28 @@ Attribute VB_Name = "Documentation"
 '@w   |     including the multi-block case, then modexp on a schoolbook RSA, then s^e mod n compared to
 '@w   |     the 509 exact hexadecimal characters - which validates the whole bignum at one stroke -
 '@w   |     and finally the refusals (tampered payload, tampered signature, wrong size)
-'@w   `--> the runner is in xdevCryptoTests>xdevTestCryptoAll, results in the Immediate window.
-'@w         That module is the only place the vectors live, hardcoded.
-'@w         Regenerating the production key means regenerating its three constants
-'@w         (mx_licence_issue.py vectors) and replaying this
+'@w   |--> the runner is fmodCryptoFunctions>xdevTestCryptoAll, results in the Immediate window. It sits
+'@w   |     under `#If mxDEBUG`, with the vectors : they live nowhere else, hardcoded
+'@w   `--> the vectors carry their own development key. They do not depend on the key in mxMapsLicence,
+'@w         and never have to be regenerated with it. Never run `vectors` on the production key : the
+'@w         code it prints is signed, hence a valid licence, and this module is published
 '@w
 '@w WHAT THE ADD-IN DOES WITH THE CODE
 '@w > ufLicence : a form of action, and a deliberate departure from the collector rule - every gesture
 '@w   there is atomic (paste and activate, tick the mention, tick the protection), so nothing waits
 '@w   for a validation. Ribbon entry : mmodCustomRibbon>RCbShowLicence
-'@w   |--> >RefreshState paints every control from mxMapsLicence : the code box is enabled while
-'@w   |     >CoversThisRelease answers False (a first code or a renewal), the settings frame under a
-'@w   |     valid licence, the mention box while >ProductMentionIsMandatory answers False
+'@w   |--> >RefreshState paints every control from mxMapsLicence : the code box is always enabled (a
+'@w   |     first code, a renewal, a trial), the settings frame under a paid licence, the mention box
+'@w   |     while >ProductMentionIsMandatory answers False
 '@w   `--> mxMapsLicence>InstallLicence(code)
 '@w         |--> every blank is removed - CR, LF, tab, space, ChrW(&HA0) and ChrW(&H202F) (no-break and narrow
 '@w         |     no-break spaces) : a code is Base64 and one dot, and a mail client may cut it with any of them
 '@w         |==> >VerifyAndParse : base64-decodes both parts, then
 '@w         |     fmodCryptoFunctions>fmodCrypto_VerifyRsaSha256 (RSA-2048 / SHA-256 / PKCS#1 v1.5, pure
 '@w         |     VBA, no reference, no CNG, Mac-compatible), then >ParsePayload. A failure fills
-'@w         |     LastError and returns False - it never raises, the user having just typed something
+'@w         |     LastError (>RefuseCode : one localized sentence for the user, the technical detail in the
+'@w         |     Immediate window) and returns False - it never raises, the user having just typed something
+'@w         |--> a trial code is refused over a paid licence : license.dat holds one code only
 '@w         |--> the cleaned code is written to %APPDATA%\MapeXlsm\license.dat (>LicenceFilePath ;
 '@w         |     empty on Mac, and InstallLicence says so rather than failing blind)
 '@w         `--> >Refresh, and the answer is >IsValid - the file is re-read and re-verified, never
@@ -6471,13 +6494,14 @@ Attribute VB_Name = "Documentation"
 '@w WHAT A LICENCE CHANGES  (and nothing else does)
 '@w > mxMapsLicence>ShowsProductMention : mxBackgroundShapes>ComposeCreditsText adds the product
 '@w   mention whenever it answers True - always while the mention is mandatory, otherwise as the
-'@w   licensee set it. The personal-use line follows >IsValid alone : a licence of any type lifts it,
+'@w   licensee set it. The personal-use line follows >IsValid alone : a trial puts "evaluation until" its
+'@w   date there instead, and a paid licence of any type lifts it,
 '@w   even one that no longer covers this release, because that line says "no licence answers for
 '@w   this copy"
 '@w > mxMapsLicence>ProductMentionIsMandatory : the three refusals on the credits box - its deletion,
 '@w   its hiding by the selection pane, its hiding by the ribbon - and the disabled mention box of
 '@w   ufLicence
-'@w > mxMapsLicence>MapsMustBeProtected : mxMap>ProtectMapSheet returns at once when it is False. The
+'@w > mxMapsLicence>MapsMustBeProtected : mxMapsSheets>ProtectMapSheet returns at once when it is False. The
 '@w   protection is the main defence precisely because it is written in the file : a map opens without
 '@w   the add-in, and there is then no watcher, no refusal and no reassertion - only what the file
 '@w   carries. Release coverage does not reach it
@@ -6488,11 +6512,11 @@ Attribute VB_Name = "Documentation"
 '@w   it does not cover
 '@w
 '@w WHERE IT BITES
-'@w > the public key currently in mxMapsLicence is a development key. It must be regenerated before the
-'@w   first sale, and the constant pasted again - after which no licence issued with the old key
-'@w   verifies. Do it before anything is sold, never after
-'@w > the TYPE tokens are part of the signed contract : COMMERCIAL and INSTITUTIONAL may still be
-'@w   renamed before the first sale, never after - a licence carrying an unknown token is refused
+'@w > the public key in mxMapsLicence is the production key, in place since December 2026. It must not
+'@w   change once a licence is sold : no licence issued with the former key would verify any more
+'@w > the TYPE tokens are part of the signed contract : COMMERCIAL, INSTITUTIONAL and TRIAL may still be
+'@w   renamed before the first sale, never after - a licence carrying an unknown token is refused, so
+'@w   release 0.994 and the earlier ones refuse a TRIAL code
 '@w > the dev build stamps no release date, so it always reads as covered. To exercise release
 '@w   coverage there : add MapeXlsmReleaseDate by hand in the Immediate window (Type:=4, a string,
 '@w   later than the licence's UPDATES_UNTIL), paste a code issued with an earlier --until, and delete
@@ -6513,7 +6537,7 @@ Attribute VB_Name = "Documentation"
 '@w   N.B. the root is the MAPEXLSM_GEODATA variable, otherwise the first folder holding
 '@w        "2. Raw geodata sources", or a _geodata folder holding it, above the workbook or the script
 '@w        that looks for it. The folder names are a contract : dist/scripts/geodata/_common/paths.py
-'@w        declares them, xdevMapshaper>GeodataRoot repeats them
+'@w        declares them, xdevImportSVG>GeodataRoot repeats them
 '@w
 '@w > 1. python fetch.py - the raw data, from sources.tsv
 '@w   |--> one row per raw file or archive : a stable URL (a tag, never a moving branch), its version,
@@ -6554,7 +6578,7 @@ Attribute VB_Name = "Documentation"
 '@w   script and its files : S_<PROVIDER>_<CONTENT>_<TERRITORY>_<PROJECTION> for a source, T_ and the
 '@w   same stem for its matrix, G_ and GT_ for a groups list ; prep_<chain>.py, <chain>_<role>.geojson.
 '@w   The provider codes live in Maps_Providers, the content tokens in the Level Token column of
-'@w   Maps_CodeSpaces ; xdevMapshaper>CheckSourceSheetName refuses a name that breaks the grammar.
+'@w   Maps_CodeSpaces ; xdevImportSVG>CheckSourceSheetName refuses a name that breaks the grammar.
 '@w   The name is never an identity : the codename is.
 '@w
 '@w WHERE IT BITES
@@ -6578,7 +6602,7 @@ Attribute VB_Name = "Documentation"
 '@w
 '@w > 1. The reference library - Maps_Providers and Maps_CodeSpaces, typed by hand
 '@w   |--> Maps_Providers gives the provider its code (8 characters at most, no "_") and its roles,
-'@w   |     Geometry and/or Codes : xdevMapshaper>CheckSourceSheetName refuses a source sheet whose
+'@w   |     Geometry and/or Codes : xdevImportSVG>CheckSourceSheetName refuses a source sheet whose
 '@w   |     provider lacks the Geometry role
 '@w   `--> Maps_CodeSpaces gives each code space its lengths, its parent space, its Level Token (the
 '@w         content token of the sheet names) and its provider (see 'workflow' 7.4)
@@ -6620,7 +6644,7 @@ Attribute VB_Name = "Documentation"
 '@w   `--> the codename of the imported source goes back into the row : lineage.py raises on a library
 '@w         source with no row
 '@w
-'@w > 6. The import - xdevMapshaper>SetTargetLibraryToProduct, then the ribbon's Import ('workflow' 7.2)
+'@w > 6. The import - xdevImportSVG>SetTargetLibraryToProduct, then the ribbon's Import ('workflow' 7.2)
 '@w   |--> the control, the test drawing and the move into the product library follow 'workflow' 3.1
 '@w   |     and 3.2
 '@w   `--> the translation matrix T_ takes its native column in the language of the source, then the
@@ -6630,7 +6654,7 @@ Attribute VB_Name = "Documentation"
 '@w > 7. The groups lists - one per upper scale ('workflow' 5.1 and 5.2)
 '@w   |--> ufAddNewGroupsMatrix takes the source, its level, the PARTITION mode, a title in the language
 '@w   |     of the source (mxMapsLocalizer>ContentLanguages) and the code space of the groups
-'@w   |--> xdevMapshaper>SeedGroupsMatrixFromTsv fills the group columns from the TSV of the chain
+'@w   |--> xdevImportSVG>SeedGroupsMatrixFromTsv fills the group columns from the TSV of the chain
 '@w   |--> the control passes, "Add to my library" generates the list ; the list is renamed G_<stem>
 '@w   |     before its translation matrix is created, so that the matrix is named GT_<stem>
 '@w   `--> the matrix GT_ gives the title in every content language

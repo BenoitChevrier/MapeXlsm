@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 # ******************************************************************************
 # MapeXlsm project - (c) B. Chevrier
-# SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-# Licensed under the MapeXlsm License 1.0
+# SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+# Licensed under the MapeXlsm License 1.1
 # https://mapexlsm.fr/licence
 # Third-party notices : see the NOTICE file
 # ******************************************************************************
@@ -19,7 +19,7 @@ Inside the root :
   PREP_NAME   one folder per chain, named after the chain's folder in dist/scripts/geodata
 
 These names are a contract. They are declared here and nowhere else in Python ; fetch.py creates them, the
-chains read them, and the VBA importer (xdevMapshaper>GeodataRoot) mirrors ENV_VAR and RAW_NAME. A rename is
+chains read them, and the VBA importer (xdevImportSVG>GeodataRoot) mirrors ENV_VAR and RAW_NAME. A rename is
 made in both places.
 """
 import os

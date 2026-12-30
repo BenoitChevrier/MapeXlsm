@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 # ******************************************************************************
 # MapeXlsm project - (c) B. Chevrier
-# SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-# Licensed under the MapeXlsm License 1.0
+# SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+# Licensed under the MapeXlsm License 1.1
 # https://mapexlsm.fr/licence
 # Third-party notices : see the NOTICE file
 # ******************************************************************************
@@ -11,7 +11,7 @@
 mapshaper is run by node itself, never through the npm .cmd wrapper : cmd.exe would split the filter
 expressions on their spaces, quotes and operators. Its version is checked once against VERSION : another
 version may simplify or clip differently, and the outputs would no longer be reproduced byte for byte.
-The VBA import checks the same version : xdevMapshaper.csMAPSHAPER_VERSION is its twin.
+The VBA import checks the same version : xdevImportSVG.csMAPSHAPER_VERSION is its twin.
 The mapshaper script is the MAPSHAPER_JS environment variable when it is set, otherwise the global npm
 install (npm install -g mapshaper@VERSION).
 """

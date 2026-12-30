@@ -1,15 +1,15 @@
-Attribute VB_Name = "xdevReimport"
+Attribute VB_Name = "xdevImportModules"
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
 
 '------------------------------------------------------------------------------
 '
-' Module name   : xdevReimport
+' Module name   : xdevImportModules
 ' Purpose       : Dev-only. Reimports into this workbook every module dropped in the
 '                 _tmp_src staging folder, one at a time, keeping a restorable copy of
 '                 what it replaces. Written for the code-documentation campaign, where
@@ -29,6 +29,7 @@ Attribute VB_Name = "xdevReimport"
 ' Private StagedFiles               (sFolder) As Collection                          : the .bas / .cls / .frm files to reimport
 ' Private ComponentExists           (sName) As Boolean                              : True if the project holds that component
 ' Private BackupFolder              () As String                                    : creates the timestamped restore folder
+' Private ReleaseMapsAndAppEvents   ()                                              : tears the add-in's live objects down
 '--------------------------------------
 
 Option Explicit
@@ -37,7 +38,7 @@ Option Explicit
 Private Const csTMP_FOLDER              As String = "_tmp_src"
 Private Const csARCHIVES_ROOT           As String = "_archives_dev"         ' beside _workbench ; twin of xdevBuildAddIn.csDIR_ARCHIVES
 Private Const csBACKUP_ROOT             As String = "_xlam_src_archives"    ' in csARCHIVES_ROOT ; twin of xdevBuildAddIn.csDIR_SRCBACKUP
-Private Const csSELF                    As String = "xdevReimport"
+Private Const csSELF                    As String = "xdevImportModules"
 
 '-- Home-made vbext_ComponentType values : no reference to the VBA extensibility library
 Private Const clCT_STDMODULE            As Long = 1
@@ -121,6 +122,9 @@ Dim lCount      As Long
 '---- One restore point for the whole run, taken before anything is removed
     sBackup = BackupFolder()
 
+'---- The live objects are torn down before their classes are replaced
+    ReleaseMapsAndAppEvents
+
     For Each v In oFiles
         sFile = CStr(v)
         sBase = Left$(sFile, InStrRev(sFile, ".") - 1)
@@ -144,7 +148,8 @@ Dim lCount      As Long
     Next v
 
     sReport = lDone & " module(s) reimported from " & sFolder & "." & vbCrLf & vbCrLf & _
-              "Restore point : " & sBackup
+              "Restore point : " & sBackup & vbCrLf & vbCrLf & _
+              "The add-in is inert until ResetMapsAndAppEvents (xdevUtils), or until Excel is opened again."
     If Len(sSkipped) > 0 Then sReport = sReport & vbCrLf & vbCrLf & "Skipped :" & sSkipped
     If Len(sTwins) > 0 Then _
         sReport = sReport & vbCrLf & vbCrLf & _
@@ -242,4 +247,26 @@ Dim sOut    As String
     BackupFolder = sOut
 
 End Function
+
+'----------------------------------------------------------
+'-- Purpose       : Tears down the add-in's live objects (events sink, model, libraries)
+'-- Prerequisites : none
+'-- Invoked       : Me>xdevReimportTmpSrc
+'-- Args          : none
+'-- N.B           : replacing the class of a live object resets the project without any teardown, and Excel
+'                   can then no longer quit
+'-- N.B           : nothing recreates them : the add-in stays inert until xdevUtils>ResetMapsAndAppEvents, or
+'                   until Excel is opened again
+'-- N.B           : deliberate twin of xdevImportCodeEdits>ReleaseMapsAndAppEvents, this module being
+'                   self-contained. Hence no handler : an error is shown by VBA itself, before any removal
+'----------------------------------------------------------
+Private Sub ReleaseMapsAndAppEvents()
+
+    Set ThisWorkbook.AppEvtMngr = Nothing
+    If Not ThisWorkbook.Maps Is Nothing Then
+        ThisWorkbook.Maps.ShutDown
+        Set ThisWorkbook.Maps = Nothing
+    End If
+
+End Sub
 

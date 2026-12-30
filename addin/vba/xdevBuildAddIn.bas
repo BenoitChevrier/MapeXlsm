@@ -1,8 +1,8 @@
 Attribute VB_Name = "xdevBuildAddIn"
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -33,6 +33,8 @@ Attribute VB_Name = "xdevBuildAddIn"
 ' Private TrustOK                   () As Boolean                               : True if VBA-project access is trusted
 ' Private BackupAndRefreshSrc       (sSrc)                                      : backs up addin\vba\ then empties it (module files)
 ' Private ExportModulesTo           (sSrc)                                      : exports every std/class/form component to addin\vba\
+' Private ExportThisWorkbookTo      (sDir)                                      : exports ThisWorkbook to addin\workbook\
+' Private StripBlankLinesAfterHeader (sFile)                                    : removes the blank lines an import piled up at the top of a module file
 ' Private ExtractRibbon             (sTools, sRibbonXml)                        : SaveCopyAs temp -> PS extract customUI -> del temp
 ' Private CopyReferences            (wbDest)                                    : copies the current project's references (by GUID) + verifies the 5
 ' Private HasRefGuid                (wb, sGuid) As Boolean                      : True if wb references that GUID
@@ -377,6 +379,7 @@ Dim oComp As Object, sExt As String
             Case 3: sExt = ".frm"    ' vbext_ct_MSForm  (exports the .frx too)
         End Select
         If Len(sExt) > 0 Then oComp.Export sSrc & "\" & oComp.Name & sExt
+        If sExt = ".frm" Then StripBlankLinesAfterHeader sSrc & "\" & oComp.Name & sExt
     Next
 
 End Sub
@@ -399,6 +402,60 @@ Dim sFile   As String
     sFile = sDir & "\ThisWorkbook.cls"
     If oFso.FileExists(sFile) Then oFso.DeleteFile sFile
     ThisWorkbook.VBProject.VBComponents("ThisWorkbook").Export sFile
+    StripBlankLinesAfterHeader sFile
+
+End Sub
+
+'----------------------------------------------------------
+'-- Purpose       : Removes the blank lines between the attributes and the code of an exported file. Each
+'                   import of a form adds one, and so does the seed for ThisWorkbook : without this step
+'                   these files differ from the committed ones at every export, for no change of code
+'-- Prerequisites : the file is closed
+'-- Invoked       : Me>ExportModulesTo, >ExportThisWorkbookTo
+'-- Args          : sFile - the exported file
+'-- N.B           : works on bytes, never on decoded text : every other byte of the file is kept as it is
+'-- N.B           : a file whose last attribute is not VB_Exposed is left alone
+'----------------------------------------------------------
+Private Sub StripBlankLinesAfterHeader(ByVal sFile As String)
+
+Dim iFh         As Integer
+Dim abFile()    As Byte
+Dim abHead()    As Byte
+Dim abTail()    As Byte
+Dim sBytes      As String
+Dim sEol        As String
+Dim lHeadEnd    As Long
+Dim lCode       As Long
+
+    iFh = FreeFile
+    Open sFile For Binary Access Read As #iFh
+    ReDim abFile(0 To LOF(iFh) - 1)
+    Get #iFh, , abFile
+    Close #iFh
+    sBytes = abFile
+
+'---- lHeadEnd : the first byte after the line of the last attribute ; lCode : the first one of the code
+    sEol = StrConv(vbCrLf, vbFromUnicode)
+    lHeadEnd = InStrB(1, sBytes, StrConv("Attribute VB_Exposed", vbFromUnicode))
+    If lHeadEnd = 0 Then Exit Sub
+    lHeadEnd = InStrB(lHeadEnd, sBytes, sEol)
+    If lHeadEnd = 0 Then Exit Sub
+    lHeadEnd = lHeadEnd + 2
+    lCode = lHeadEnd
+    Do While MidB$(sBytes, lCode, 2) = sEol
+        lCode = lCode + 2
+    Loop
+    If lCode = lHeadEnd Or lCode > LenB(sBytes) Then Exit Sub
+
+'---- The file is written again without them
+    abHead = LeftB$(sBytes, lHeadEnd - 1)
+    abTail = MidB$(sBytes, lCode)
+    Kill sFile
+    iFh = FreeFile
+    Open sFile For Binary Access Write As #iFh
+    Put #iFh, , abHead
+    Put #iFh, , abTail
+    Close #iFh
 
 End Sub
 

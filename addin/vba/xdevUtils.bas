@@ -1,8 +1,8 @@
 Attribute VB_Name = "xdevUtils"
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -28,6 +28,7 @@ End Sub
 Private Sub wk2()
     ExportSrc
     ExtractRibbonStub
+    
 End Sub
 Private Sub wk3()
     ThisWorkbook.IsAddin = False

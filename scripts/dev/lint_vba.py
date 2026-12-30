@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 # ******************************************************************************
 # MapeXlsm project - (c) B. Chevrier
-# SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-# Licensed under the MapeXlsm License 1.0
+# SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+# Licensed under the MapeXlsm License 1.1
 # https://mapexlsm.fr/licence
 # Third-party notices : see the NOTICE file
 # ******************************************************************************

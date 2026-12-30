@@ -15,8 +15,8 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -200,21 +200,19 @@ Private Sub RefreshState()
 
     On Error GoTo ErrH:
 
-Dim bLicensed As Boolean
-Dim bCovered  As Boolean
+Dim bLicensed As Boolean        'a paid licence : a trial code unlocks neither setting
 
     With ThisWorkbook.Maps.MapsLicence
 
-        bLicensed = .IsValid
-        bCovered = .CoversThisRelease
+        bLicensed = .IsPaidLicence
         Me.CLabel_LicStat.Caption = .Describe
 
-        '-- the code box is greyed under a licence covering this release ; it stays open under one that does
-        '   not cover it, for the renewal code
-        Me.LabelC_LicCode.Enabled = Not bCovered
-        Me.TxtBox_LicCode.Enabled = Not bCovered
-        Me.CmdBtn_LicActv.Enabled = Not bCovered
-        Me.LabelC_LicShop.Visible = Not bCovered
+        '-- the code box and the shop line are always available : a licensee may renew before installing
+        '   the release the renewal covers
+        Me.LabelC_LicCode.Enabled = True
+        Me.TxtBox_LicCode.Enabled = True
+        Me.CmdBtn_LicActv.Enabled = True
+        Me.LabelC_LicShop.Visible = True
 
         '-- under a licence that does not cover this release, the mention is due again and its box greys ;
         '   protection stays the licensee's choice

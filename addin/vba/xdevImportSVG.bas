@@ -1,8 +1,8 @@
-Attribute VB_Name = "xdevMapshaper"
+Attribute VB_Name = "xdevImportSVG"
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -160,12 +160,12 @@ Dim sMapLanguage As String
     On Error Resume Next
     Set wsArg = ActiveWorkbook.Worksheets(csARG_SHEET)
     On Error GoTo ErrH:
-    If wsArg Is Nothing Then Err.Raise vbObjectError + 941, "xdevMapshaper.BuildSourcesFromArgSheet", _
+    If wsArg Is Nothing Then Err.Raise vbObjectError + 941, "xdevImportSVG.BuildSourcesFromArgSheet", _
         "Sheet '" & csARG_SHEET & "' missing from the active workbook (run InitArgSheet)."
 
     lLast = wsArg.Cells(wsArg.Rows.Count, ceRNG_SVGIMP_COL_ARGMT_GEOJSON).End(xlUp).Row
     If lLast < clARG_FIRSTDATAROW Then Err.Raise vbObjectError + 942, _
-        "xdevMapshaper.BuildSourcesFromArgSheet", "No row to build in '" & csARG_SHEET & "'."
+        "xdevImportSVG.BuildSourcesFromArgSheet", "No row to build in '" & csARG_SHEET & "'."
     vArg = wsArg.Range(wsArg.Cells(clARG_FIRSTDATAROW, 1), _
                        wsArg.Cells(lLast, ceRNG_SVGIMP_COL_ARGMT_CODESPACES)).Value2
 
@@ -174,7 +174,7 @@ Dim sMapLanguage As String
         If ArgBool(vArg(i, ceRNG_SVGIMP_COL_ARGMT_BUILD)) And Len(Trim$(CStr(vArg(i, ceRNG_SVGIMP_COL_ARGMT_GEOJSON)))) > 0 Then Exit For
     Next i
     If i > UBound(vArg, 1) Then Err.Raise vbObjectError + 943, _
-        "xdevMapshaper.BuildSourcesFromArgSheet", "No row ticked 'Build? = x'."
+        "xdevImportSVG.BuildSourcesFromArgSheet", "No row ticked 'Build? = x'."
     r = clARG_FIRSTDATAROW + i - 1
 
     sTarget = Trim$(CStr(vArg(i, ceRNG_SVGIMP_COL_ARGMT_TARGETSHEET)))
@@ -186,7 +186,7 @@ Dim sMapLanguage As String
     If eBgMode < peOBJ_MTYPES_BGSMODE_NONE Then eBgMode = peOBJ_MTYPES_BGSMODE_NONE
 
     sLabel = Trim$(CStr(vArg(i, ceRNG_SVGIMP_COL_ARGMT_LABEL)))
-    If Len(sLabel) = 0 Then Err.Raise vbObjectError + 946, "xdevMapshaper.BuildSourcesFromArgSheet", _
+    If Len(sLabel) = 0 Then Err.Raise vbObjectError + 946, "xdevImportSVG.BuildSourcesFromArgSheet", _
         "Row " & r & " of '" & csARG_SHEET & "' has no map label : fill the Label column."
     CheckSourceSheetName sTarget, sCodeSpaces
 
@@ -265,7 +265,7 @@ Dim sMapLanguage As String
 
 ErrH:
     Application.ScreenUpdating = True: Application.DisplayAlerts = True
-    fmodErrors_DisplayError Err.Number, Err.Source, "xdevMapshaper.BuildSourcesFromArgSheet", Err.Description, Erl
+    fmodErrors_DisplayError Err.Number, Err.Source, "xdevImportSVG.BuildSourcesFromArgSheet", Err.Description, Erl
 
 End Sub
 
@@ -337,7 +337,7 @@ Dim sUnknownSpaces As String
     '-- A source must declare the code space of its levels. Loud here, before mapshaper
     '   runs : an undeclared source would silently match no groups list at all
     If Len(Trim$(sCodeSpaces)) = 0 Then _
-        Err.Raise peERR_ERRHDL_CODENBR_CODESPACEMALFORMED, "xdevMapshaper.BuildSourceFromGeoJson", _
+        Err.Raise peERR_ERRHDL_CODENBR_CODESPACEMALFORMED, "xdevImportSVG.BuildSourceFromGeoJson", _
             "No code space declared for '" & sTargetSheetName & "'. Fill the CodeSpaces " & _
             "column, e.g. ""1=ISO-3166-1-A3"" or ""1=EU-NUTS-2024-L0|2=EU-NUTS-2024-L1""."
 
@@ -345,7 +345,7 @@ Dim sUnknownSpaces As String
     '   here too, so that a mistyped space does not cost a mapshaper run first
     sUnknownSpaces = ThisWorkbook.Maps.MapsCodeSpacesSheet.UnknownCodeSpacesOf(sCodeSpaces)
     If Len(sUnknownSpaces) > 0 Then _
-        Err.Raise peERR_ERRHDL_CODENBR_CODESPACEENTRYUNKNOWN, "xdevMapshaper.BuildSourceFromGeoJson", _
+        Err.Raise peERR_ERRHDL_CODENBR_CODESPACEENTRYUNKNOWN, "xdevImportSVG.BuildSourceFromGeoJson", _
             "Code space(s) not in the reference data for '" & sTargetSheetName & "' : " & _
             sUnknownSpaces & ". Add them to Maps_CodeSpaces first, or fix the CodeSpaces column."
 
@@ -418,7 +418,7 @@ Dim sUnknownSpaces As String
 
     '=== common : check + import + geocoding ===
     If Len(Dir$(sSvg)) = 0 Then _
-        Err.Raise vbObjectError + 940, "xdevMapshaper.BuildSourceFromGeoJson", _
+        Err.Raise vbObjectError + 940, "xdevImportSVG.BuildSourceFromGeoJson", _
             "mapshaper failed :" & vbCrLf & sInfoTxt
 
     If Len(Dir$(sCsv)) > 0 Then _
@@ -438,7 +438,7 @@ Dim sUnknownSpaces As String
     If bCombo Then sComboSvgText = fmodFilesFunctions.ReadWholeFile(sComboSvg)
     If Not ThisWorkbook.Maps.MapsSvgImport.ApplySvgGeoreferencing( _
             mxSrcSht, fmodFilesFunctions.ReadWholeFile(sSvg), sInfoTxt, sComboSvgText, "land") Then
-        Err.Raise vbObjectError + 945, "xdevMapshaper.BuildSourceFromGeoJson", _
+        Err.Raise vbObjectError + 945, "xdevImportSVG.BuildSourceFromGeoJson", _
             "Drawn extent not computed for '" & sTargetSheetName & "' : the source cannot " & _
             "carry its mx-drawn-* annotations, and its geocoding would have no calibration." & _
             vbCrLf & vbCrLf & _
@@ -472,7 +472,7 @@ Dim sUnknownSpaces As String
     Exit Sub
 
 ErrH:
-    fmodErrors_DisplayError Err.Number, Err.Source, "xdevMapshaper.BuildSourceFromGeoJson", Err.Description, Erl
+    fmodErrors_DisplayError Err.Number, Err.Source, "xdevImportSVG.BuildSourceFromGeoJson", Err.Description, Erl
 End Sub
 
 '----------------------------------------------------------
@@ -503,14 +503,14 @@ Dim sFound  As String
     #End If
     sFound = Trim$(Replace(Replace(sFound, vbCr, ""), vbLf, ""))
 
-    If sFound <> csMAPSHAPER_VERSION Then Err.Raise vbObjectError + 950, "xdevMapshaper.CheckMapshaperVersion", _
+    If sFound <> csMAPSHAPER_VERSION Then Err.Raise vbObjectError + 950, "xdevImportSVG.CheckMapshaperVersion", _
         "mapshaper " & csMAPSHAPER_VERSION & " is required to rebuild the sources, found '" & sFound & "'." & vbCrLf & _
         "Install it with : npm install -g mapshaper@" & csMAPSHAPER_VERSION
 
     Exit Sub
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevMapshaper.CheckMapshaperVersion", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportSVG.CheckMapshaperVersion", Err.Description, Erl
 
 End Sub
 
@@ -563,7 +563,7 @@ Dim sLayer      As String
 '---- Limit 3 : the filter may itself contain ";"
             avFields = Split(avItems(i), ";", 3)
             If UBound(avFields) < 1 Then _
-                Err.Raise vbObjectError + 930, "xdevMapshaper.BuildOverlayFragments", _
+                Err.Raise vbObjectError + 930, "xdevImportSVG.BuildOverlayFragments", _
                     "Overlay needs at least TYPE;path : [" & avItems(i) & "]"
 
             sType = UCase$(Trim$(avFields(0)))
@@ -574,17 +574,17 @@ Dim sLayer      As String
             Select Case sType
                 Case "OCEAN"
                     If bSyntheticOcean Then _
-                        Err.Raise vbObjectError + 933, "xdevMapshaper.BuildOverlayFragments", _
+                        Err.Raise vbObjectError + 933, "xdevImportSVG.BuildOverlayFragments", _
                             "OCEAN overlay declared with a background mode that adds the whole-globe " & _
                             "ocean (2 or 4) : set the Frame column to 1 or 3"
                 Case "LAKE", "RIVER", "LAND"
                 Case Else
-                    Err.Raise vbObjectError + 931, "xdevMapshaper.BuildOverlayFragments", _
+                    Err.Raise vbObjectError + 931, "xdevImportSVG.BuildOverlayFragments", _
                         "Unknown overlay type [" & sType & "] : expected OCEAN, LAKE, RIVER or LAND"
             End Select
 
             If Len(Dir$(sPath)) = 0 Then _
-                Err.Raise vbObjectError + 932, "xdevMapshaper.BuildOverlayFragments", _
+                Err.Raise vbObjectError + 932, "xdevImportSVG.BuildOverlayFragments", _
                     "Overlay file not found : [" & sPath & "]"
 
             lCount = lCount + 1
@@ -604,7 +604,7 @@ Dim sLayer      As String
     Exit Function
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevMapshaper.BuildOverlayFragments", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportSVG.BuildOverlayFragments", Err.Description, Erl
 
 End Function
 
@@ -688,7 +688,7 @@ Dim ws As Worksheet
 
     Exit Sub
 ErrH:
-    fmodErrors_DisplayError Err.Number, Err.Source, "xdevMapshaper.InitArgSheet", Err.Description, Erl
+    fmodErrors_DisplayError Err.Number, Err.Source, "xdevImportSVG.InitArgSheet", Err.Description, Erl
 End Sub
 
 '-- Destination of source imports : product (shipped catalogue) or user (default).
@@ -739,7 +739,7 @@ Dim lLast As Long, i As Long
             sCode = Trim$(CStr(vArg(i, ceRNG_SVGIMP_COL_ARGMT_CODENAME)))
             If Not oTargetSheet Is Nothing And Len(sCode) > 0 Then
                 If oTargetSheet.CodeName <> sCode Then Err.Raise vbObjectError + 923, _
-                    "xdevMapshaper.BuildTranslationMatrixForImportedSource", _
+                    "xdevImportSVG.BuildTranslationMatrixForImportedSource", _
                     "'" & sTarget & "' was found as " & oTargetSheet.CodeName & ", the arg row says " & sCode & "."
             End If
             If Not oTargetSheet Is Nothing Then
@@ -752,7 +752,7 @@ Dim lLast As Long, i As Long
             End If
         End If
     Next i
-    If Len(sSpec) = 0 Then Err.Raise vbObjectError + 921, "xdevMapshaper.BuildTranslationMatrixForImportedSource", _
+    If Len(sSpec) = 0 Then Err.Raise vbObjectError + 921, "xdevImportSVG.BuildTranslationMatrixForImportedSource", _
         "No imported source awaiting a matrix (row 'ok' + Translations, no existing matrix)."
 
 '---- Creates the matrix (structure + native seed, silent) through the standard circuit
@@ -781,7 +781,7 @@ Dim lLast As Long, i As Long
     Exit Sub
 
 ErrH:
-    fmodErrors_DisplayError Err.Number, Err.Source, "xdevMapshaper.BuildTranslationMatrixForImportedSource", Err.Description, Erl
+    fmodErrors_DisplayError Err.Number, Err.Source, "xdevImportSVG.BuildTranslationMatrixForImportedSource", Err.Description, Erl
 End Sub
 
 '----------------------------------------------------------
@@ -814,7 +814,7 @@ Dim sKey As String, sCode As String
     For c = 0 To UBound(asHdr)
         If asHdr(c) = sIdField Then iIdCol = c: Exit For
     Next c
-    If iIdCol < 0 Then Err.Raise vbObjectError + 922, "xdevMapshaper.FillMatrixFromTsv", _
+    If iIdCol < 0 Then Err.Raise vbObjectError + 922, "xdevImportSVG.FillMatrixFromTsv", _
         "Field '" & sIdField & "' missing from the TSV " & sTsvPath
     Set dctByCode = New gpcDictionary
     For r = 1 To UBound(asLines)
@@ -853,7 +853,7 @@ Dim sKey As String, sCode As String
     Exit Sub
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevMapshaper.FillMatrixFromTsv", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportSVG.FillMatrixFromTsv", Err.Description, Erl
 End Sub
 
 '----------------------------------------------------------
@@ -891,17 +891,17 @@ Dim i           As Long
         sGMtxCodeName = ActiveSheet.CodeName
     End If
     If Not ThisWorkbook.Maps.MapsSheets.IsAGroupsMatrixSheet(sGMtxCodeName) Then _
-        Err.Raise vbObjectError + 953, "xdevMapshaper.SeedGroupsMatrixFromTsv", _
+        Err.Raise vbObjectError + 953, "xdevImportSVG.SeedGroupsMatrixFromTsv", _
             "'" & sGMtxCodeName & "' is not a groups matrix sheet."
     Set oGMtx = ThisWorkbook.Maps.MapsSheets.SetRequiredSheetByCodeName(ActiveWorkbook, sGMtxCodeName)
 
 '---- 2/ The file : SourceID -> the three group cells
     If Len(Dir$(sTsvPath)) = 0 Then _
-        Err.Raise vbObjectError + 954, "xdevMapshaper.SeedGroupsMatrixFromTsv", _
+        Err.Raise vbObjectError + 954, "xdevImportSVG.SeedGroupsMatrixFromTsv", _
             "File not found : [" & sTsvPath & "]"
     sAll = fmodFilesFunctions.ReadFileUtf8(sTsvPath)
     If Len(sAll) = 0 Then _
-        Err.Raise vbObjectError + 955, "xdevMapshaper.SeedGroupsMatrixFromTsv", _
+        Err.Raise vbObjectError + 955, "xdevImportSVG.SeedGroupsMatrixFromTsv", _
             "File is empty : [" & sTsvPath & "]"
 
     asLines = Split(Replace(sAll, vbCr, vbNullString), vbLf)
@@ -921,7 +921,7 @@ Dim i           As Long
 '---- 3/ Column A drives : one lookup per row, no positional pairing anywhere
     lLast = oGMtx.Cells(oGMtx.Rows.Count, clGMTX_COL_SOURCEID).End(xlUp).Row
     If lLast < clGMTX_ROW_FIRSTDATA Then _
-        Err.Raise vbObjectError + 956, "xdevMapshaper.SeedGroupsMatrixFromTsv", _
+        Err.Raise vbObjectError + 956, "xdevImportSVG.SeedGroupsMatrixFromTsv", _
             "The matrix holds no sector in column A : create it before seeding it."
 
     lRows = lLast - clGMTX_ROW_FIRSTDATA + 1
@@ -947,7 +947,7 @@ Dim i           As Long
 
 '---- 5/ A file that matches Nothing is the wrong file, and silence would hide it
     If SeedGroupsMatrixFromTsv = 0 Then _
-        Err.Raise vbObjectError + 957, "xdevMapshaper.SeedGroupsMatrixFromTsv", _
+        Err.Raise vbObjectError + 957, "xdevImportSVG.SeedGroupsMatrixFromTsv", _
             "Not one of the " & lRows & " sectors of '" & sGMtxCodeName & "' appears in [" & _
             sTsvPath & "]. Wrong file, or a file keyed on another code space."
 
@@ -962,7 +962,7 @@ Dim i           As Long
 
 ErrH:
     Application.ScreenUpdating = True
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevMapshaper.SeedGroupsMatrixFromTsv", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportSVG.SeedGroupsMatrixFromTsv", Err.Description, Erl
 
 End Function
 
@@ -975,7 +975,7 @@ End Function
 '----------------------------------------------------------
 Private Sub ArgTargetActivate(ByVal sName As String)
     If StrComp(sName, csARG_SHEET, vbTextCompare) = 0 Then _
-        Err.Raise vbObjectError + 944, "xdevMapshaper.ArgTargetActivate", _
+        Err.Raise vbObjectError + 944, "xdevImportSVG.ArgTargetActivate", _
             "The target sheet cannot be named '" & csARG_SHEET & "'."
     Dim ws As Worksheet
     On Error Resume Next
@@ -1070,11 +1070,11 @@ Dim i           As Long
     Exit Sub
 
 Refused:
-    Err.Raise vbObjectError + 947, "xdevMapshaper.CheckSourceSheetName", _
+    Err.Raise vbObjectError + 947, "xdevImportSVG.CheckSourceSheetName", _
         "Target sheet '" & sName & "' breaks the naming rule : " & sWhy & "."
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevMapshaper.CheckSourceSheetName", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportSVG.CheckSourceSheetName", Err.Description, Erl
 
 End Sub
 
@@ -1110,9 +1110,9 @@ Dim j       As Long
         If Trim$(CStr(av(LBound(av, 1), j))) = sKeyHeader Then lKey = j
         If Trim$(CStr(av(LBound(av, 1), j))) = sValueHeader Then lValue = j
     Next j
-    If lKey = 0 Then Err.Raise vbObjectError + 948, "xdevMapshaper.RefValue", _
+    If lKey = 0 Then Err.Raise vbObjectError + 948, "xdevImportSVG.RefValue", _
         "Sheet " & sSheetCodeName & " has no column '" & sKeyHeader & "'."
-    If lValue = 0 Then Err.Raise vbObjectError + 948, "xdevMapshaper.RefValue", _
+    If lValue = 0 Then Err.Raise vbObjectError + 948, "xdevImportSVG.RefValue", _
         "Sheet " & sSheetCodeName & " has no column '" & sValueHeader & "'."
 
     For i = LBound(av, 1) + 1 To UBound(av, 1)
@@ -1125,7 +1125,7 @@ Dim j       As Long
     Exit Function
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevMapshaper.RefValue", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportSVG.RefValue", Err.Description, Erl
 
 End Function
 
@@ -1156,13 +1156,13 @@ Dim vCand   As Variant
     sEnv = Environ$(csGEODATA_ENV)
     If Len(sEnv) > 0 Then
         If Not oFso.FolderExists(oFso.BuildPath(sEnv, csGEODATA_RAW)) Then Err.Raise vbObjectError + 924, _
-            "xdevMapshaper.GeodataRoot", csGEODATA_ENV & " = " & sEnv & " holds no '" & csGEODATA_RAW & "' folder."
+            "xdevImportSVG.GeodataRoot", csGEODATA_ENV & " = " & sEnv & " holds no '" & csGEODATA_RAW & "' folder."
         GeodataRoot = oFso.GetAbsolutePathName(sEnv) & Application.PathSeparator
         Exit Function
     End If
 
 '---- else walk up from the arg workbook
-    If Len(sStartDir) = 0 Then Err.Raise vbObjectError + 949, "xdevMapshaper.GeodataRoot", _
+    If Len(sStartDir) = 0 Then Err.Raise vbObjectError + 949, "xdevImportSVG.GeodataRoot", _
         "Save the workbook holding '" & csARG_SHEET & "' first, or set " & csGEODATA_ENV & " : the geodata root is " & _
         "looked for from its folder."
     sDir = sStartDir
@@ -1174,13 +1174,13 @@ Dim vCand   As Variant
             End If
         Next vCand
         sParent = oFso.GetParentFolderName(sDir)
-        If Len(sParent) = 0 Then Err.Raise vbObjectError + 924, "xdevMapshaper.GeodataRoot", _
+        If Len(sParent) = 0 Then Err.Raise vbObjectError + 924, "xdevImportSVG.GeodataRoot", _
             "No geodata root above " & sStartDir & " : no folder holds '" & csGEODATA_RAW & "'. Set " & csGEODATA_ENV & "."
         sDir = sParent
     Loop
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevMapshaper.GeodataRoot", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportSVG.GeodataRoot", Err.Description, Erl
 
 End Function
 
@@ -1226,7 +1226,7 @@ Public Function ArgLangLCID(ByVal sCode As String) As Long
         Case "PT": ArgLangLCID = 2070
         Case "NL": ArgLangLCID = 1043
         Case Else
-            Err.Raise vbObjectError + 920, "xdevMapshaper.ArgLangLCID", _
+            Err.Raise vbObjectError + 920, "xdevImportSVG.ArgLangLCID", _
                 "Unlisted language code : '" & sCode & "' (complete the ArgLangLCID table)"
     End Select
 End Function

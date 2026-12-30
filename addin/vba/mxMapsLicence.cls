@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -53,16 +53,17 @@ Attribute VB_Exposed = True
 ' Properties
 '--------------------------------------
 ' IsValid                               Boolean                             Read-Only   : a licence is present, well-formed and signed
-' LicenceType                           peOBJ_MXTPES_LICTYPES               Read-Only   : NONE / COMMERCIAL / INSTITUTIONAL
+' LicenceType                           peOBJ_MXTPES_LICTYPES               Read-Only   : NONE / COMMERCIAL / INSTITUTIONAL / TRIAL
+' IsPaidLicence                         Boolean                             Read-Only   : a valid licence of a sold type - what unlocks the settings ; a trial never does
 ' LicenseeName                          String                              Read-Only   : the name the licence is issued to, shown in the about box
 ' SeatsCount                            Long                                Read-Only   : seats the licence covers ; 0 when unknown
-' UpdatesUntil                          String                              Read-Only   : ISO date, compared to the add-in version, never to the clock
+' UpdatesUntil                          String                              Read-Only   : ISO date, compared to the add-in version, never to the clock ; a trial's end date, only shown
 ' KeyID                                 String                              Read-Only   : KID of the signing key, for rotation
-' LastError                             String                              Read-Only   : why the licence was refused, empty when none was found at all
-' CoversThisRelease                     Boolean                             Read-Only   : the licence is valid and covers this release
+' LastError                             String                              Read-Only   : why the licence was refused, localized ; empty when none was found at all
+' CoversThisRelease                     Boolean                             Read-Only   : the licence is paid, valid and covers this release
 ' ProductMentionIsMandatory             Boolean                             Read-Only   : the mention is due : no licence, or one that does not cover this release
 ' ShowsProductMention                   Boolean                             Read-Only   : does a map carry the product mention - always True while it is mandatory
-' MapsMustBeProtected                   Boolean                             Read-Only   : must a map sheet be protected at save - always True without a licence
+' MapsMustBeProtected                   Boolean                             Read-Only   : must a map sheet be protected at save - always True without a paid licence
 ' LicenceFilePath                       String                              Read-Only   : where the licence lives ; empty when the platform has no home for it
 ' DebugForceValid                       Boolean                             Read-Write  : mxDEBUG only - pretends a commercial licence, to test the other branch
 '--------------------------------------
@@ -73,6 +74,8 @@ Attribute VB_Exposed = True
 ' Public  InstallLicence                (ByVal sCode As String) As Boolean              : checks a pasted code and writes it - the only way a licence reaches the disk
 ' Public  Refresh                       ()                                              : drops the cache - after the user pastes a licence code
 ' Public  Describe                      () As String                                    : one human line for the about box / the licence form
+' Private RefuseCode                    (ByVal sReasonKey As String, _
+'                                        ByVal sDetail As String)                       : notes why a code is refused, for the user and for the developer
 ' Private EnsureLoaded                  ()                                              : lazy load, once per session unless Refreshed
 ' Private LoadFromFile                  ()                                              : reads, parses and validates ; fills every backing field
 ' Private ParsePayload                  (ByRef abPayload() As Byte) As Boolean          : splits the pairs into the backing fields
@@ -96,7 +99,7 @@ Private csLicenseeName              As String
 Private clSeatsCount                As Long
 Private csUpdatesUntil              As String
 Private csKeyID                     As String
-Private csLastError                 As String
+Private csLastErrorKey              As String       'i18n key of the refusal reason ; "" when nothing was refused
 #If mxDEBUG Then
 Private cbDebugForceValid           As Boolean
 #End If
@@ -132,6 +135,13 @@ Private Const csFIELD_UNTIL         As String = "UPDATES_UNTIL"
 
 Private Const csTOKEN_COMMERCIAL    As String = "COMMERCIAL"
 Private Const csTOKEN_INSTITUTIONAL As String = "INSTITUTIONAL"
+Private Const csTOKEN_TRIAL         As String = "TRIAL"
+
+'-- why a code is refused : i18n keys, read by Me>LastError
+Private Const csREASON_UNREADABLE   As String = "PJT_MAPSLICN_MSG_TEXT_CODEUNREADABLE"      'cut or altered
+Private Const csREASON_UNKNOWN      As String = "PJT_MAPSLICN_MSG_TEXT_CODEUNKNOWN"         'signed, but this version cannot use it
+Private Const csREASON_PAIDKEPT     As String = "PJT_MAPSLICN_MSG_TEXT_PAIDLICENCEKEPT"     'a trial over a paid licence
+Private Const csREASON_NOFOLDER     As String = "PJT_MAPSLICN_MSG_TEXT_NOLICENCEFOLDER"     'no home for the file on this platform
 
 '-- UPDATES_UNTIL and the release date the User build stamps : both ISO, compared as strings
 Private Const csISO_DATE_PATTERN    As String = "####-##-##"
@@ -142,12 +152,16 @@ Private Const csISO_DATE_PATTERN    As String = "####-##-##"
 '----------------------------------------------------------
 
 '   What a licence grants. INSTITUTIONAL and COMMERCIAL grant the same rights and differ only in
-'   who may hold one : behaviour keys on IsValid and on the releases covered, never on the type.
-'   The type is signed so that the licence names what was sold
+'   who may hold one : behaviour keys on IsPaidLicence and on the releases covered, never on which
+'   of the two it is. TRIAL extends the free evaluation period of the MapeXlsm License : it unlocks
+'   nothing, it only names who evaluates and until when. Its end date travels in UPDATES_UNTIL, so
+'   the signed field set is unchanged ; it is shown, never compared to the clock.
+'   The type is signed so that the licence names what was granted
 Public Enum peOBJ_MXTPES_LICTYPES
     peOBJ_MXTPES_LICTYPE_NONE = 0       'no code : personal use, or a code that could not be trusted
     peOBJ_MXTPES_LICTYPE_COMMERCIAL     'sold at the published price
     peOBJ_MXTPES_LICTYPE_INSTITUTIONAL  'sold on quote, to a noncommercial organization
+    peOBJ_MXTPES_LICTYPE_TRIAL          'free : an evaluation the author extended, up to a stated date
 End Enum
 
 
@@ -169,6 +183,18 @@ End Property
 Public Property Get LicenceType() As peOBJ_MXTPES_LICTYPES
     EnsureLoaded
     LicenceType = ceLicenceType
+End Property
+
+''''''''''''''
+' IsPaidLicence
+''''''''''''''
+'   What unlocks the two settings. A trial code is valid - present, well-formed, signed - and yet
+'   grants none of them : every rule about rights asks this property, IsValid only says that the
+'   code can be trusted
+Public Property Get IsPaidLicence() As Boolean
+    EnsureLoaded
+    IsPaidLicence = cbIsValid And (ceLicenceType = peOBJ_MXTPES_LICTYPE_COMMERCIAL _
+                                Or ceLicenceType = peOBJ_MXTPES_LICTYPE_INSTITUTIONAL)
 End Property
 
 ''''''''''''''
@@ -208,7 +234,7 @@ End Property
 ''''''''''''''
 Public Property Get LastError() As String
     EnsureLoaded
-    LastError = csLastError
+    If Len(csLastErrorKey) > 0 Then LastError = ThisWorkbook.Maps.MapsLocalizer.GetText(csLastErrorKey)
 End Property
 
 ''''''''''''''
@@ -264,7 +290,7 @@ End Property
 ''''''''''''''
 '   Release coverage : a licence covers every release published up to its UPDATES_UNTIL date.
 '   The date compared is the one the User build stamps (ThisWorkbook>ReleaseDate), never the computer's clock.
-'   False without a valid licence. Any doubt answers True - a licence without a date, an
+'   False without a paid licence, hence under a trial. Any doubt answers True - a licence without a date, an
 '   add-in built before the stamp or by the dev build, a date that does not read : a customer
 '   who paid is never penalized for a missing piece of data
 Public Property Get CoversThisRelease() As Boolean
@@ -273,8 +299,7 @@ Public Property Get CoversThisRelease() As Boolean
 
 Dim sRelease As String
 
-    EnsureLoaded
-    If Not cbIsValid Then Exit Property
+    If Not Me.IsPaidLicence Then Exit Property
 
     sRelease = ThisWorkbook.ReleaseDate
     If Not (csUpdatesUntil Like csISO_DATE_PATTERN) Or Not (sRelease Like csISO_DATE_PATTERN) Then
@@ -296,7 +321,7 @@ End Property
 ' ProductMentionIsMandatory
 ''''''''''''''
 '   The rule every caller asks : the mention is due without a licence, and again under a licence
-'    that does not cover this release. Protection does not follow it - MapsMustBeProtected keys on IsValid alone
+'    that does not cover this release. Protection does not follow it - MapsMustBeProtected keys on IsPaidLicence alone
 Public Property Get ProductMentionIsMandatory() As Boolean
     ProductMentionIsMandatory = Not Me.CoversThisRelease
 End Property
@@ -305,8 +330,8 @@ End Property
 ' MapsMustBeProtected
 ''''''''''''''
 '   Protection at save is what keeps the credits box on a map opened without the add-in - the
-'   only case where no watcher exists. Under a licence it is the licensee's choice ; without one
-'   it is not negotiable. Release coverage does not bring it back : re-locking the sheets of a
+'   only case where no watcher exists. Under a paid licence it is the licensee's choice ; without one,
+'   trial included, it is not negotiable. Release coverage does not bring it back : re-locking the sheets of a
 '   customer who paid would break workbooks already built
 Public Property Get MapsMustBeProtected() As Boolean
 
@@ -314,7 +339,7 @@ Public Property Get MapsMustBeProtected() As Boolean
 
 Dim sSetting As String
 
-    If Not Me.IsValid Then
+    If Not Me.IsPaidLicence Then
         MapsMustBeProtected = True
         Exit Property
     End If
@@ -333,9 +358,9 @@ Public Property Let MapsMustBeProtected(ByVal bProtected As Boolean)
 
     On Error GoTo ErrH:
 
-    If Not Me.IsValid Then _
+    If Not Me.IsPaidLicence Then _
         Err.Raise peERR_ERRHDL_CODENBR_LICENCEREQUIRED, "mxMapsLicence.MapsMustBeProtected", _
-            "Map-sheet protection can only be turned off under a valid licence."
+            "Map-sheet protection can only be turned off under a paid licence."
 
     ThisWorkbook.Maps.MapsLibraries.SaveUserSetting _
         peOBJ_MXTPES_LIBSTNG_PROTECTMAPSHEETS, IIf(bProtected, "TRUE", "FALSE")
@@ -416,6 +441,7 @@ Private Function LabelKeyOfType(ByVal eType As peOBJ_MXTPES_LICTYPES) As String
         Case peOBJ_MXTPES_LICTYPE_NONE:          LabelKeyOfType = "PJT_MAPSLICN_OBJ_LBEL_TYPEPERSONAL"
         Case peOBJ_MXTPES_LICTYPE_COMMERCIAL:    LabelKeyOfType = "PJT_MAPSLICN_OBJ_LBEL_TYPECOMMERCIAL"
         Case peOBJ_MXTPES_LICTYPE_INSTITUTIONAL: LabelKeyOfType = "PJT_MAPSLICN_OBJ_LBEL_TYPEINSTITUTIONAL"
+        Case peOBJ_MXTPES_LICTYPE_TRIAL:         LabelKeyOfType = "PJT_MAPSLICN_OBJ_LBEL_TYPETRIAL"
         Case Else
             Err.Raise peERR_ERRHDL_CODENBR_UNKNOWNLICENCEREGIME, "mxMapsLicence.LabelKeyOfType", _
                 "Licence regime " & eType & " has no label key : peOBJ_MXTPES_LICTYPES gained a " & _
@@ -429,8 +455,8 @@ End Function
 '                   activation message repeats
 '-- Prerequisites : none
 '-- Invoked       : ufLicence>CmdBtn_LicActv_Click, >RefreshState
-'-- Returns       : the text, already localized - one line, and a second one when the licence does
-'                   not cover this release
+'-- Returns       : the text, already localized - one line, and a second one when the code was refused
+'                   or when the licence does not cover this release
 '-- N.B           : the regime is named in every case, valid licence or not
 '-- N.B           : under a licence that does not cover this release, the second line is the only place
 '                   that says why the mention came back and what removes it
@@ -448,13 +474,20 @@ Dim oLoc As mxMapsLocalizer
 
     If Not cbIsValid Then
         '-- a code was pasted and refused : say why, after the regime it falls back to
-        If Len(csLastError) > 0 Then Describe = Describe & " (" & csLastError & ")"
+        If Len(csLastErrorKey) > 0 Then Describe = Describe & vbNewLine & Me.LastError
         Exit Function
     End If
 
     Describe = Describe & " - " & oLoc.GetText("PJT_MAPSLICN_MSG_TEXT_LICENSEDTO") & _
                " " & csLicenseeName
     If clSeatsCount > 0 Then Describe = Describe & " (" & clSeatsCount & ")"
+
+    '-- a trial states when the evaluation ends, and no release coverage : it covers none
+    If Not Me.IsPaidLicence Then
+        Describe = Describe & " - " & oLoc.GetText("PJT_MAPSLICN_OBJ_LBEL_TRIALUNTIL") & " " & csUpdatesUntil
+        Exit Function
+    End If
+
     If Len(csUpdatesUntil) > 0 Then _
         Describe = Describe & " - " & oLoc.GetText("PJT_MAPSLICN_MSG_TEXT_UPDATESUNTIL") & _
                    " " & csUpdatesUntil
@@ -470,6 +503,21 @@ ErrH:
     fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsLicence.Describe", Err.Description, Erl
 
 End Function
+
+'----------------------------------------------------------
+'-- Purpose       : Notes why a code is refused : a localized sentence for the user (Me>LastError), and the
+'                   technical detail in the Immediate window
+'-- Prerequisites : none
+'-- Invoked       : Me>LoadFromFile, >ParsePayload, >VerifyAndParse, >InstallLicence
+'-- Args          : sReasonKey - the i18n key of the sentence, a csREASON constant
+'                   sDetail    - what the check found, in English
+'----------------------------------------------------------
+Private Sub RefuseCode(ByVal sReasonKey As String, ByVal sDetail As String)
+
+    csLastErrorKey = sReasonKey
+    Debug.Print "Licence code refused : " & sDetail
+
+End Sub
 
 '----------------------------------------------------------
 '-- Purpose       : Loads the licence once per session
@@ -507,7 +555,7 @@ Dim sRaw    As String
     clSeatsCount = 0
     csUpdatesUntil = vbNullString
     csKeyID = vbNullString
-    csLastError = vbNullString
+    csLastErrorKey = vbNullString
 
 #If mxDEBUG Then
     If cbDebugForceValid Then
@@ -515,7 +563,6 @@ Dim sRaw    As String
         ceLicenceType = peOBJ_MXTPES_LICTYPE_COMMERCIAL
         csLicenseeName = "DEBUG"
         clSeatsCount = 1
-        csLastError = "forced by DebugForceValid"
         Exit Sub
     End If
 #End If
@@ -526,12 +573,12 @@ Dim sRaw    As String
 
     sRaw = fmodFilesFunctions.ReadWholeFile(sPath)
     If Len(sRaw) = 0 Then
-        csLastError = "empty licence file"
+        RefuseCode csREASON_UNREADABLE, "empty licence file"
         Exit Sub
     End If
 
     '-- verified before being parsed : a caller can never read a licensee name that was not signed
-    If Not VerifyAndParse(sRaw) Then Exit Sub       'VerifyAndParse filled LastError
+    If Not VerifyAndParse(sRaw) Then Exit Sub       'VerifyAndParse noted the reason
 
     cbIsValid = True
 
@@ -588,13 +635,20 @@ Dim i           As Long
     Next i
 
     If Len(csLicenseeName) = 0 Then
-        csLastError = "licence names no licensee"
+        RefuseCode csREASON_UNKNOWN, "it names no licensee"
         Exit Function
     End If
 
     ceLicenceType = TypeFromToken(sType)
     If ceLicenceType = peOBJ_MXTPES_LICTYPE_NONE Then
-        csLastError = "unknown licence type [" & sType & "]"
+        RefuseCode csREASON_UNKNOWN, "unknown licence type [" & sType & "]"
+        Exit Function
+    End If
+
+    '-- the date is all a trial grants : without one it would be a free licence for ever
+    If ceLicenceType = peOBJ_MXTPES_LICTYPE_TRIAL And Not (csUpdatesUntil Like csISO_DATE_PATTERN) Then
+        ceLicenceType = peOBJ_MXTPES_LICTYPE_NONE
+        RefuseCode csREASON_UNKNOWN, "trial code without an end date"
         Exit Function
     End If
 
@@ -615,7 +669,7 @@ End Function
 '-- Returns       : True when the signature holds and the payload is well formed
 '-- N.B           : the order matters : parsing first would let an unsigned name reach LicenseeName, which
 '                   an about box would display
-'-- N.B           : a malformed code comes from the user's paste : it is reported through csLastError,
+'-- N.B           : a malformed code comes from the user's paste : it is reported through Me>RefuseCode,
 '                   never raised
 '----------------------------------------------------------
 Private Function VerifyAndParse(ByVal sCode As String) As Boolean
@@ -628,7 +682,7 @@ Dim lAt         As Long
 
     lAt = InStrRev(sCode, csCODE_SEPARATOR)
     If lAt = 0 Then
-        csLastError = "the code carries no signature separator"
+        RefuseCode csREASON_UNREADABLE, "no signature separator"
         Exit Function
     End If
 
@@ -636,7 +690,7 @@ Dim lAt         As Long
     abSig = fmodCryptoFunctions.fmodCrypto_Base64Decode(Mid$(sCode, lAt + Len(csCODE_SEPARATOR)))
 
     If Not fmodCryptoFunctions.fmodCrypto_VerifyRsaSha256(abPayload, abSig, csPUBKEY_MODULUS_B64) Then
-        csLastError = "signature refused"
+        RefuseCode csREASON_UNREADABLE, "signature refused"
         Exit Function
     End If
 
@@ -646,7 +700,7 @@ Dim lAt         As Long
 
 ErrH:
     '-- Base64 raises on a stray character : here that only means the paste is not a licence
-    csLastError = "malformed code (" & Err.Description & ")"
+    RefuseCode csREASON_UNREADABLE, "malformed (" & Err.Description & ")"
 
 End Function
 
@@ -658,6 +712,8 @@ End Function
 '-- Returns       : True when the licence was accepted and written ; LastError says why not
 '-- N.B           : verified before being written : an invalid licence never reaches the disk,
 '                   so no later session has to decide what to do with one
+'-- N.B           : the file holds one code : a trial never replaces a paid licence, even one that no
+'                   longer covers this release. A paid code replaces a trial, and a trial another one
 '-- N.B           : the add-in writes the file itself, and that is not a convenience. A user
 '                   saving a code from Notepad would add a UTF-8 BOM, whose three bytes would
 '                   join the payload and break every signature - and nobody would ever find it
@@ -669,8 +725,13 @@ Public Function InstallLicence(ByVal sCode As String) As Boolean
 Dim sClean  As String
 Dim sPath   As String
 Dim vBlank  As Variant
+Dim sReasonKey  As String
+Dim bHasPaid    As Boolean
+Dim bAccepted   As Boolean
 
-    csLastError = vbNullString
+    '-- asked first : checking the pasted code overwrites the fields of the installed one
+    bHasPaid = Me.IsPaidLicence
+    csLastErrorKey = vbNullString
 
     '-- every blank goes : a code is Base64 and one dot, the licensee name travels inside the Base64,
     '   and a mail client may wrap the code with line breaks, spaces or no-break spaces
@@ -679,15 +740,28 @@ Dim vBlank  As Variant
         sClean = Replace(sClean, vBlank, vbNullString)
     Next vBlank
     If Len(sClean) = 0 Then
-        csLastError = "empty code"
+        RefuseCode csREASON_UNREADABLE, "empty code"
         Exit Function
     End If
 
-    If Not VerifyAndParse(sClean) Then Exit Function 'VerifyAndParse filled csLastError
+    bAccepted = VerifyAndParse(sClean)              'VerifyAndParse notes the reason of a refusal
+    If bAccepted And bHasPaid And ceLicenceType = peOBJ_MXTPES_LICTYPE_TRIAL Then
+        bAccepted = False
+        RefuseCode csREASON_PAIDKEPT, "a trial cannot replace the paid licence installed"
+    End If
+
+    '-- refused : back to the installed licence, whose fields the check overwrote. Loading clears
+    '   LastError, hence the reason kept aside
+    If Not bAccepted Then
+        sReasonKey = csLastErrorKey
+        LoadFromFile
+        csLastErrorKey = sReasonKey
+        Exit Function
+    End If
 
     sPath = Me.LicenceFilePath
     If Len(sPath) = 0 Then
-        csLastError = "this platform has no home for a licence file"
+        RefuseCode csREASON_NOFOLDER, "no home for a licence file on this platform"
         Exit Function
     End If
 
@@ -758,6 +832,7 @@ Private Function TypeFromToken(ByVal sToken As String) As peOBJ_MXTPES_LICTYPES
     Select Case UCase$(Trim$(sToken))
         Case csTOKEN_COMMERCIAL:    TypeFromToken = peOBJ_MXTPES_LICTYPE_COMMERCIAL
         Case csTOKEN_INSTITUTIONAL: TypeFromToken = peOBJ_MXTPES_LICTYPE_INSTITUTIONAL
+        Case csTOKEN_TRIAL:         TypeFromToken = peOBJ_MXTPES_LICTYPE_TRIAL
         Case Else:                  TypeFromToken = peOBJ_MXTPES_LICTYPE_NONE
     End Select
 

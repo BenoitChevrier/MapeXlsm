@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -1620,7 +1620,7 @@ End Function
 '----------------------------------------------------------
 '-- Purpose       : Writes the source credit to the source settings block, then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : sSource - the source credit : "<source>|<URL>", or the bare source name
 '----------------------------------------------------------
 Public Sub SetSettingsMapCreditSourceName(ByVal sSource As String)
@@ -1710,7 +1710,7 @@ End Function
 '----------------------------------------------------------
 '-- Purpose       : Writes the license line to the source settings block, then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : sLicence - the license line to store
 '----------------------------------------------------------
 Public Sub SetSettingsMapCreditLicence(ByVal sLicence As String)
@@ -1750,7 +1750,7 @@ End Function
 '----------------------------------------------------------
 '-- Purpose       : Writes the attribution / credit line to the source settings block, then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : sAttrib - the attribution / credit line to store
 '----------------------------------------------------------
 Public Sub SetSettingsMapCreditAttribution(ByVal sAttrib As String)
@@ -1770,7 +1770,7 @@ End Sub
 '----------------------------------------------------------
 '-- Purpose       : Returns the source adding to the add-in date from the source settings block
 '-- Prerequisites : SourceSheet
-'-- Invoked       : Me>FinalizeMapSource ; mxMap>DrawMap ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : Me>FinalizeMapSource ; mxMap>DrawMap ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Returns       : the source adding to the add-in date
 '----------------------------------------------------------
 Public Function GetSettingsMapAddInAddingDate() As String
@@ -1786,7 +1786,7 @@ End Function
 '----------------------------------------------------------
 '-- Purpose       : Writes source adding date to the source settings block, then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : Me>FinalizeMapSource ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : Me>FinalizeMapSource ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : sDate - source adding date to store
 '----------------------------------------------------------
 Public Sub SetSettingsMapAddInAddingDate(ByVal sDate As String)
@@ -1827,7 +1827,7 @@ End Function
 '----------------------------------------------------------
 '-- Purpose       : Writes the source last modification in add-in date to the source settings block, then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : Me>FinalizeMapSource ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : Me>FinalizeMapSource ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : sDate - source last modification in add-in date
 '----------------------------------------------------------
 Public Sub SetSettingsMapCreditSourceLastModifiedInAddIn(ByVal sDate As String)
@@ -1874,7 +1874,7 @@ End Function
 '-- Purpose       : Writes the source data vintage - the date of the provider's data - to the source
 '                   settings block, then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : sLastMod - the vintage : a year (yyyy) or an ISO date (yyyy-mm-dd), the formats
 '                   the creation form enforces ; empty clears it
 '----------------------------------------------------------
@@ -1914,7 +1914,7 @@ End Function
 '-- Purpose       : Writes the map label to the source settings block,
 '                   then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourcesFromArgSheet
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourcesFromArgSheet
 '-- Args          : sMpLbl - the map label to store
 '----------------------------------------------------------
 Public Sub SetSettingsMapLabel(ByVal sMpLbl As String)
@@ -1960,7 +1960,7 @@ End Function
 '-- Purpose       : Writes the source's native language to the source settings block,
 '                   then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourcesFromArgSheet
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourcesFromArgSheet
 '-- Args          : sMpLang - the source's native language to store
 '----------------------------------------------------------
 Public Sub SetSettingsMapLanguage(ByVal sMpLang As String)
@@ -2005,7 +2005,7 @@ End Function
 '-- Purpose       : Writes the static-groups flag to the source settings block,
 '                   then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourcesFromArgSheet
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourcesFromArgSheet
 '-- Args          : bGroupsStatic - the static-groups flag to store
 '----------------------------------------------------------
 Public Sub SetSettingsGroupsAreStatic(ByVal bGroupsStatic As Boolean)
@@ -2046,7 +2046,7 @@ End Function
 '-- Purpose       : Writes the default-background-needed flag to the source settings block,
 '                   then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : bDefaultNeeded - the default-background-needed flag to store
 '----------------------------------------------------------
 Public Sub SetSettingsBackgroundDefaultNeeded(ByVal bDefaultNeeded As Boolean)
@@ -2087,7 +2087,7 @@ End Function
 '-- Purpose       : Writes the default background type to the source settings block,
 '                   then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : emxDefaultType - the default background drawing mode
 '----------------------------------------------------------
 Public Sub SetSettingsBackgroundDefaultType(ByVal emxDefaultType As peOBJ_MTYPES_BGSMODES)
@@ -2459,7 +2459,7 @@ End Function
 '----------------------------------------------------------
 '-- Purpose       : Writes the default paper format to the source settings block, then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourcesFromArgSheet
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourcesFromArgSheet
 '-- Args          : exPFormat - the default paper format to store
 '----------------------------------------------------------
 Public Sub SetSettingsDefaultPaperFormat(ByVal exPFormat As XlPaperSize)
@@ -2500,7 +2500,7 @@ End Function
 '-- Purpose       : Writes the default page orientation to the source settings block,
 '                   then reloads the settings cache.
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourcesFromArgSheet
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourcesFromArgSheet
 '-- Args          : exPOrientation - the default page orientation to store
 '----------------------------------------------------------
 Public Sub SetSettingsDefaultPaperOrientation(ByVal exPOrientation As XlPageOrientation)
@@ -2612,7 +2612,7 @@ End Sub
 '-- Purpose       : Returns the companion MapT codename stored in the settings block (empty = none).
 '-- Prerequisites : SourceSheet
 '-- Invoked       : Me>MapTranslationSheetCodeName ; mxMapsTranslationAuthoring (5 procedures) ;
-'                   xdevMapshaper>BuildTranslationMatrixForImportedSource
+'                   xdevImportSVG>BuildTranslationMatrixForImportedSource
 '-- Returns       : the MapT codename, or ""
 '----------------------------------------------------------
 Public Function GetSettingsMapTranslationShtCodeName() As String
@@ -2672,7 +2672,7 @@ End Function
 '----------------------------------------------------------
 '-- Purpose       : Writes the source's taxonomy node ID to the source settings block, then reloads the settings cache
 '-- Prerequisites : SourceSheet ; sTaxonomyID is a node of the Maps_Taxonomy sheet
-'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevMapshaper>BuildSourcesFromArgSheet
+'-- Invoked       : ufAddNewMapSource>UserForm_QueryClose ; xdevImportSVG>BuildSourcesFromArgSheet
 '-- Args          : sTaxonomyID - the taxonomy node ID (materialized path, "|" separated)
 '----------------------------------------------------------
 Public Sub SetSettingsMapTaxonomyID(ByVal sTaxonomyID As String)
@@ -2718,7 +2718,7 @@ End Function
 '----------------------------------------------------------
 '-- Purpose       : Writes the level-to-code-space declaration, then reloads the cache
 '-- Prerequisites : SourceSheet
-'-- Invoked       : ufSourceCodeSpaces>UserForm_QueryClose ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : ufSourceCodeSpaces>UserForm_QueryClose ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : sCodeSpaces - the declaration, e.g. "1=ISO-3166-1-A3|2=MX-FR-REG-WIKI"
 '----------------------------------------------------------
 Public Sub SetSettingsLevelCodeSpaces(ByVal sCodeSpaces As String)
@@ -3374,7 +3374,7 @@ End Sub
 '                   (Me>RawIDsFindings), as nothing can be derived from broken ones ; then the derived IDs
 '                   are written and checks 1 to 18 run, except 9 and 10, which the raw pass covers
 '-- Prerequisites : Me>MapIDsHandler, >GetSettingsGroupsAreStatic
-'-- Invoked       : mmodCustomRibbon>RCbControlMapSource ; xdevMapshaper>BuildSourcesFromArgSheet
+'-- Invoked       : mmodCustomRibbon>RCbControlMapSource ; xdevImportSVG>BuildSourcesFromArgSheet
 '-- Args          : none
 '-- Returns       : False if one of the controls fails, True otherwise
 '----------------------------------------------------------
@@ -4290,7 +4290,7 @@ End Function
 '-- Purpose       : Test-draws every sector of the source on a hidden sheet, pastes the result as a
 '                   picture on the source sheet, and reports the sectors that fail to draw
 '-- Prerequisites : ThisWorkBook.Maps ; exits if Me>DataTableChecked = false
-'-- Invoked       : mmodCustomRibbon>RCbTestMapDrawing ; xdevMapshaper>BuildSourcesFromArgSheet
+'-- Invoked       : mmodCustomRibbon>RCbTestMapDrawing ; xdevImportSVG>BuildSourcesFromArgSheet
 '-- Args          : lMaxDrawnShps - draw only that many sectors (0 = all)
 '-- Returns       : True when every sector drew
 '-- N.B           : a sector that fails is a finding of the test, not an error of the add-in : it is named
@@ -4658,7 +4658,7 @@ Dim iShp            As Long
             End Select
         End If
 
-'---- Stamps the two dates (same rule as xdevMapshaper>BuildSourceFromGeoJson) : after the replacement
+'---- Stamps the two dates (same rule as xdevImportSVG>BuildSourceFromGeoJson) : after the replacement
 '     confirmation, as a cancelled finalization must leave no stamp, and before the sheet moves, while
 '     RequiredSourceSheet still resolves the authored sheet
         If Len(Me.GetSettingsMapAddInAddingDate) = 0 Then _

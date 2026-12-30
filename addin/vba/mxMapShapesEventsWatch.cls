@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -109,6 +109,7 @@ Attribute VB_Exposed = True
 ' Private IsShape                       (ByVal obj As Object) As Boolean                : True if obj is a drawing shape
 ' Private IsChartElement                (ByVal obj As Object) As Boolean                : True if obj is a chart element
 ' Private IsSelectionPaneVisible        () As Boolean                                   : True if the Selection pane is open
+' Private WatchContext                  () As String                                    : what Excel answers when the watch fails, for the error detail
 ' Public  CheckPageSetupChange          ()                                              : raises PageSetupChanged on a paper-size / orientation change
 '--------------------------------------
 
@@ -291,20 +292,20 @@ Private Sub coCmdBrs_OnUpdate()
     If Not ActiveSheet Is coWatchedSheet Then Exit Sub
 
 '---- Handles sheet swap
-1    If ThisWorkbook.Maps.PreviousSheetCodeName <> ActiveWorkbook.ActiveSheet.CodeName Then
+    If ThisWorkbook.Maps.PreviousSheetCodeName <> ActiveWorkbook.ActiveSheet.CodeName Then
         ThisWorkbook.Maps.PreviousSheetCodeName = ActiveWorkbook.ActiveSheet.CodeName
         Exit Sub
     End If
 
 '---- Handles commandbars opening and closing
-2    If ThisWorkbook.Maps.MapsSheets.IsAMapSheet(ActiveSheet.CodeName) Then
+    If ThisWorkbook.Maps.MapsSheets.IsAMapSheet(ActiveSheet.CodeName) Then
         Dim i As Long
         Dim oCmdBr As CommandBar
         For Each oCmdBr In Application.CommandBars
         If oCmdBr.Visible Then i = i + 1
         Next
         If clCmdBarsCount = 0 Then clCmdBarsCount = i
-3        If i <> clCmdBarsCount Then
+        If i <> clCmdBarsCount Then
             clCmdBarsCount = i
         '-- a bar just opened or closed. If it was the selection pane, the user did it by hand, and mxMaps
         '   keeps that state per sheet ; it ignores the moves made by our own code
@@ -315,31 +316,35 @@ Private Sub coCmdBrs_OnUpdate()
 
 
 '---- As coCmdBrs_OnUpdate event is triggered when one clicks in selection pane, checks if visibility of any MapShape has changed
-5    If IsSelectionPaneVisible Then
+    If IsSelectionPaneVisible Then
         Dim oShp As Shape
         For Each oShp In ActiveSheet.Shapes
-51            If cdctShapesVisibility.Exists(oShp.Name) Then
-52                If oShp.Visible <> cdctShapesVisibility(oShp.Name) Then
-53                    cdctShapesVisibility(oShp.Name) = oShp.Visible
-54                    RaiseEvent VisibilityChanged(oShp)
+            If cdctShapesVisibility.Exists(oShp.Name) Then
+                If oShp.Visible <> cdctShapesVisibility(oShp.Name) Then
+                    cdctShapesVisibility(oShp.Name) = oShp.Visible
+                    RaiseEvent VisibilityChanged(oShp)
                 End If
             End If
         Next
     End If
 
 '---- Raises events according to type of Selection or to coOldSelection
+    '-- each one is read on its own line : an error then tells which of the two could not be read
+    Dim sSelectionType As String, sOldSelectionType As String
+    sSelectionType = TypeName(Selection)
+    sOldSelectionType = TypeName(coOldSelection)
     '-- Case of GroupObject selection
-6    If TypeName(Selection) = "GroupObject" Or TypeName(coOldSelection) = "GroupObject" Then
-7        RaiseGroupSelectionEvents Selection
+    If sSelectionType = "GroupObject" Or sOldSelectionType = "GroupObject" Then
+        RaiseGroupSelectionEvents Selection
         GoTo EndSub:
     End If
     '-- Case of multiple shapes selection
-8    If TypeName(Selection) = "DrawingObjects" Or TypeName(coOldSelection) = "DrawingObjects" Then
-9        RaiseMultipleSelectionEvents Selection
+    If sSelectionType = "DrawingObjects" Or sOldSelectionType = "DrawingObjects" Then
+        RaiseMultipleSelectionEvents Selection
         GoTo EndSub:
     End If
     '-- Case of shape selection
-10    If IsShape(Selection) Or IsShape(coOldSelection) Then RaiseShapeEvents Selection
+    If IsShape(Selection) Or IsShape(coOldSelection) Then RaiseShapeEvents Selection
     '-- Case of chart element selection
     If IsChartElement(Selection) Or IsChartElement(coOldSelection) Then RaiseChartEvents Selection
         
@@ -354,11 +359,13 @@ EndSub:
 ErrH:
     Dim lErrN As Long, sErrSrc As String, sErrDesc As String, lErrLine As Long
     Dim oFailedSheet As Worksheet
+    Dim sContext As String
     lErrN = Err.Number
     sErrSrc = Err.Source
     sErrDesc = Err.Description
     lErrLine = Erl
     clFailuresInARow = clFailuresInARow + 1
+    sContext = WatchContext()
 
 '---- Stops the watch and forgets the old selection, which may be an object that is gone
     On Error Resume Next
@@ -369,7 +376,7 @@ ErrH:
     csOldSelectionGeometry = vbNullString
     On Error GoTo 0
 
-    fmodErrors_DisplayError lErrN, sErrSrc, "mxMapShapesEventsWatch.coCmdBrs_OnUpdate", sErrDesc, lErrLine
+    fmodErrors_DisplayError lErrN, sErrSrc, "mxMapShapesEventsWatch.coCmdBrs_OnUpdate" & vbNewLine & sContext, sErrDesc, lErrLine
 
 '---- Starts it again once. This event fires at every idle tick : an error that comes straight back would show its
 '     message for ever, so the watch then stays off until the next activation of the sheet (mxMaps>SetActiveMap)
@@ -1264,21 +1271,21 @@ Dim sShtCodeName As String
 Dim lShpCount    As Long
 
 
-21    sShtCodeName = ActiveSheet.CodeName
+    sShtCodeName = ActiveSheet.CodeName
     lShpCount = GetNonGroupShapesCount(sShtCodeName)
 
 '---- Sets oLastObject
-22    Set oPrtObjct = oSelctn
-23    While TypeName(oPrtObjct) <> "Worksheet"
-24        Set oLastObject = oPrtObjct
-25        Set oPrtObjct = oPrtObjct.Parent
+    Set oPrtObjct = oSelctn
+    While TypeName(oPrtObjct) <> "Worksheet"
+        Set oLastObject = oPrtObjct
+        Set oPrtObjct = oPrtObjct.Parent
     Wend
     
 '---- Events if shapes count has changed
-3    If UBound(cdctShapesBySheet.Keys) + 1 <> lShpCount Then
+    If UBound(cdctShapesBySheet.Keys) + 1 <> lShpCount Then
         
     '-- Some shape has been created
-4        If UBound(cdctShapesBySheet.Keys) + 1 < lShpCount Then
+        If UBound(cdctShapesBySheet.Keys) + 1 < lShpCount Then
             For Each oShp In ActiveSheet.Shapes
                 '- New shape
                 If Not cdctShapesBySheet.Exists(oShp.Name) Then
@@ -1289,21 +1296,21 @@ Dim lShpCount    As Long
                 Else
 '-------> Raises 'Duplicated' event
                     If Not TypeName(oSelctn) = "Range" Then
-5                       If oShp.Name = oSelctn.Name Then
-51                        If cdctShapesBySheet(oShp.Name).id <> oSelctn.ShapeRange.id Then
-52                            RaiseEvent Duplicated(oSelctn)
-                            On Error Resume Next
-53                            Set cdctShapesBySheet(oSelctn.Name) = oSelctn
-                            On Error GoTo ErrH:
-                            Exit For
-                        End If
+                        If oShp.Name = oSelctn.Name Then
+                            If cdctShapesBySheet(oShp.Name).id <> oSelctn.ShapeRange.id Then
+                                RaiseEvent Duplicated(oSelctn)
+                                On Error Resume Next
+                                Set cdctShapesBySheet(oSelctn.Name) = oSelctn
+                                On Error GoTo ErrH:
+                                Exit For
+                            End If
                         End If
                     End If
                 End If
             Next
             
     '-- Some shape has been deleted
-6        Else
+        Else
             Dim dctOnSheet As gpcDictionary
             Dim vGrpItm As Variant
             Set dctOnSheet = New gpcDictionary
@@ -1328,7 +1335,7 @@ Dim lShpCount    As Long
         End If
 
 '---- Events if shapes count has not changed, selected shape might have been renamed
-7    Else
+    Else
     '-- Identifies new name
         Dim oRenamedShape As Shape, oShpOnSheet As Object
         Dim sNewName As String
@@ -1370,11 +1377,11 @@ Dim lShpCount    As Long
     End If
 
 '---- If selection is a shape then it could have changed or been selected,
-'---- otherwise if the old selection contained a shape and the new doesn't then shape has been deselected
-'---- Uses shape type name and shape name to decide if it has been selected, deselected or if something else is happening
+'     otherwise if the old selection contained a shape and the new doesn't then shape has been deselected
+'     Uses shape type name and shape name to decide if it has been selected, deselected or if something else is happening
     
     '-- selection is a shape
-8    If IsShape(oSelctn) Then
+    If IsShape(oSelctn) Then
         If GetName(coOldSelection) = GetName(oSelctn) Then
         
         '- Chart case
@@ -1385,10 +1392,10 @@ Dim lShpCount    As Long
         
         '- This part of procedure is read on multiple cases : when zooming in or out on a sheet, when opening context menus, when interacting with custom ribbon, ...
         '- Using GetCursorPos along with RangeFromPoint allows further filtering and restrains event raising
-81          GetCursorPos tPt
-82          Set oObj = ActiveWindow.RangeFromPoint(tPt.x, tPt.y)
-83          If Not oObj Is Nothing Then
-84          If IsShape(oObj) Then
+          GetCursorPos tPt
+          Set oObj = ActiveWindow.RangeFromPoint(tPt.x, tPt.y)
+          If Not oObj Is Nothing Then
+          If IsShape(oObj) Then
 '-------> Raises 'ShapeOnAction' only when the selected shape's geometry actually changed
                 Dim oTmp As Object
                 Dim sGeom As String
@@ -1428,7 +1435,7 @@ AfterActionCheck:
                     End If
                 End If
             End If
-9        Else
+        Else
 '-------> Raises 'VisibilityChanged' event
             If IsSelectionPaneVisible Then
                 Set oShp = ActiveSheet.Shapes(oLastObject.Name)
@@ -1438,9 +1445,9 @@ AfterActionCheck:
                 End If
             End If
 '-------> Raises Deselected' event
-10            If IsShape(coOldSelection) Then
-101                If TypeName(coOldSelection) = "ChartArea" Then Set oOldSelctn = coOldSelection Else Set oOldSelctn = coOldSelection.ShapeRange(1)
-102                RaiseEvent Deselected(oOldSelctn)
+            If IsShape(coOldSelection) Then
+                If TypeName(coOldSelection) = "ChartArea" Then Set oOldSelctn = coOldSelection Else Set oOldSelctn = coOldSelection.ShapeRange(1)
+                RaiseEvent Deselected(oOldSelctn)
             End If
 '-------> Raises 'Selected' event
             Dim bTmp As Boolean
@@ -1448,28 +1455,28 @@ AfterActionCheck:
             bTmp = oSelctn.Enabled
             On Error GoTo ErrH:
             If Err.Number = 0 Then
-103            If TypeName(oSelctn) = "ChartArea" Then Set oCrntSelctn = oSelctn Else Set oCrntSelctn = oSelctn.ShapeRange(1)
-104            RaiseEvent Selected(oCrntSelctn)
+            If TypeName(oSelctn) = "ChartArea" Then Set oCrntSelctn = oSelctn Else Set oCrntSelctn = oSelctn.ShapeRange(1)
+            RaiseEvent Selected(oCrntSelctn)
             'Raises ShapeOnAction event in case modification of size or location are made during the same click than selection
                csOldSelectionGeometry = ShapeGeometryString(oCrntSelctn)   'sets csOldSelectionGeometry baseline
-105            RaiseEvent ShapeOnAction(oCrntSelctn)
+            RaiseEvent ShapeOnAction(oCrntSelctn)
             Else
                 Err.Clear
             End If
         End If
     
-11    Else
+    Else
         
     '-- selection is not a shape but old selection is
-111        If IsShape(coOldSelection) Then
+        If IsShape(coOldSelection) Then
         '- old selection could have been deselected because visibility has changed
         '- Checks if it is the case
             If TypeName(Selection) = "Range" Then
-112                If IsSelectionPaneVisible Then
+                If IsSelectionPaneVisible Then
                     On Error Resume Next
                     Set oShp = ActiveSheet.Shapes(coOldSelection.Name)
                     On Error GoTo ErrH:
-113                    If Not oShp Is Nothing Then
+                    If Not oShp Is Nothing Then
                         If oShp.Visible <> cdctShapesVisibility(coOldSelection.Name) Then
                             cdctShapesVisibility(coOldSelection.Name) = oShp.Visible
 '-------> Raises "VisibilityChanged" event
@@ -1479,7 +1486,7 @@ AfterActionCheck:
                 End If
             End If
 '-------> Raises "Deselected" event
-114            If TypeName(coOldSelection) = "ChartArea" Then
+            If TypeName(coOldSelection) = "ChartArea" Then
                 Set oOldSelctn = coOldSelection
             Else
                 On Error Resume Next 'N.B: ShapeRange could be void after a shape deletion, hence this error catching
@@ -1524,6 +1531,44 @@ Private Function GetName(ByVal obj As Object) As String
     End If
     On Error GoTo 0
     
+End Function
+
+'----------------------------------------------------------
+'-- Purpose       : What Excel answers at the moment the watch fails : both selections, the active
+'                   workbook and sheet, the VBA editor. Goes into the error detail
+'-- Prerequisites : none
+'-- Invoked       : Me>coCmdBrs_OnUpdate
+'-- Args          : none
+'-- Returns       : one line of text
+'-- N.B           : tolerant on purpose : what cannot be read stays "unreadable", and that is an answer too
+'----------------------------------------------------------
+Private Function WatchContext() As String
+
+Const csUNREADABLE As String = "unreadable"
+Dim sSelection      As String
+Dim sOldSelection   As String
+Dim sWorkbook       As String
+Dim sSheet          As String
+Dim sIdeVisible     As String
+
+    sSelection = csUNREADABLE
+    sOldSelection = csUNREADABLE
+    sWorkbook = csUNREADABLE
+    sSheet = csUNREADABLE
+    sIdeVisible = csUNREADABLE
+
+    On Error Resume Next
+    sSelection = TypeName(Selection)
+    sOldSelection = TypeName(coOldSelection)
+    sWorkbook = ActiveWorkbook.Name
+    sSheet = ActiveSheet.CodeName
+    sIdeVisible = CStr(ThisWorkbook.Maps.MapsSheets.IsIdeVisible)
+    On Error GoTo 0
+
+    WatchContext = "Selection: " & sSelection & " ; previous: " & sOldSelection & _
+                   " ; workbook: " & sWorkbook & " ; sheet: " & sSheet & _
+                   " ; VBA editor visible: " & sIdeVisible
+
 End Function
 
 '----------------------------------------------------------

@@ -1,8 +1,8 @@
 Attribute VB_Name = "xdevControlsFunctions"
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -99,7 +99,7 @@ End Sub
 '-- Purpose       : DEV : lists the controls whose name does NOT carry the five segments
 '                   CopyControls requires - Type_Function_Level_DShpType_Serial
 '-- Prerequisites : the form is loaded
-'-- Invoked       : xdevUtils>wk1
+'-- Invoked       : by hand, from the Immediate window
 '-- Args          : oCtrls - a Controls collection (start with ufFormatting2.Controls)
 '----------------------------------------------------------
 Public Sub xdevCheckControlNames(ByRef oCtrls As Object)

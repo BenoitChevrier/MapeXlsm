@@ -1,6 +1,6 @@
 Required Notice: Copyright B. Chevrier (https://github.com/BenoitChevrier/MapeXlsm)
 
-# MapeXlsm License 1.0
+# MapeXlsm License 1.1
 
 <https://mapexlsm.fr/licence>
 
@@ -66,9 +66,9 @@ to license, that you would infringe by using the software.
 
 ## Permitted Purpose
 
-Personal use is the only permitted purpose under these terms.
-Any other purpose requires a separate license from the
-licensor.
+Personal use and trial use are the only permitted purposes
+under these terms.  Any other purpose requires a separate
+license from the licensor.
 
 ## Personal Use
 
@@ -88,10 +88,23 @@ out by a single individual, on a personally owned device,
 outside working hours, without direct payment, or by an
 organization that pays nothing for the software.
 
+## Trial Use
+
+Before obtaining a separate license, an organization or a
+professional may use the software for evaluation, free of
+charge, for 30 days from its first installation.  Trial use is
+a permitted purpose under these terms.
+
+The licensor may extend this period, free of charge, by
+issuing a trial code that states the new end date.  A trial
+code is not a separate license: it does not remove the
+product mention, and trial use ends on the date it states.
+
 ## Institutional Use
 
-Institutional use is not permitted under these terms.  It
-requires a separate institutional license from the licensor.
+Except for trial use, institutional use is not permitted under
+these terms.  It requires a separate institutional license from
+the licensor.
 
 Institutional use is use of the software by a noncommercial
 organization, on its behalf, or for its purposes.
@@ -112,8 +125,9 @@ organization is commercial use.
 
 ## Commercial Use
 
-Commercial use is not permitted under these terms.  It
-requires a separate commercial license from the licensor.
+Except for trial use, commercial use is not permitted under
+these terms.  It requires a separate commercial license from
+the licensor.
 
 Commercial use includes use of the software:
 
@@ -258,9 +272,9 @@ software under these terms.
 **Use** means anything you do with the software requiring one
 of your licenses.
 
-**Personal use**, **institutional use**, and **commercial
-use** have the meanings given to them in the clauses of those
-names.
+**Personal use**, **trial use**, **institutional use**, and
+**commercial use** have the meanings given to them in the
+clauses of those names.
 
 A **noncommercial organization** is an organization that does
 not carry on a business or trade for profit, as described

@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -367,7 +367,7 @@ End Function
 '                   declaration is a list of "<left>=<code space>" pairs : "<level>=<space>" on a
 '                   source, "<column header>=<space>" on a groups list
 '-- Prerequisites : none - loads the reference data if needed
-'-- Invoked       : mxMapSourceSheet>ControlNewMapSourceSheet ; xdevMapshaper>BuildSourceFromGeoJson ;
+'-- Invoked       : mxMapSourceSheet>ControlNewMapSourceSheet ; xdevImportSVG>BuildSourceFromGeoJson ;
 '                   xdevProjectObjectsTests>xdevProbeCodeSpaces
 '-- Args          : sDeclaration - the raw declaration ; empty declares nothing
 '-- Returns       : the unknown spaces, upper case, ", "-separated ; empty when every space is known

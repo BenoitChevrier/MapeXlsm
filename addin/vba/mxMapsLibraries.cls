@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -274,7 +274,7 @@ End Property
 '-- Invoked       : Me>CopySheetToActiveWorkbook, >MoveSheetToLibrary ;
 '                   mxMapSourceSheet>FinalizeMapSource ;
 '                   mxMapsTranslationAuthoring>CreateTranslationMatrix ;
-'                   xdevMapshaper>SetTargetLibraryToProduct, >SetTargetLibraryToUser
+'                   xdevImportSVG>SetTargetLibraryToProduct, >SetTargetLibraryToUser
 '-- Returns       : USER unless a dev flow raised it to PRODUCT
 '-- N.B           : a session mode, deliberately not persisted : a dev raises it around his
 '                   work and it falls back to USER at the next start, so no one ships to the
@@ -1738,7 +1738,7 @@ End Function
 '-- Purpose       : Finds a sheet by name across the libraries, in resolution order
 '-- Prerequisites : none
 '-- Invoked       : mxMapSourceSheet>ShowMapSourceExample, >SourceSheet ;
-'                   xdevMapshaper>BuildTranslationMatrixForImportedSource
+'                   xdevImportSVG>BuildTranslationMatrixForImportedSource
 '-- Args          : sSheetName - the tab name
 '-- Returns       : the worksheet, Nothing when no library holds it
 '-- N.B           : prefer SheetByKey : a tab name is renamed by the user at will, and two
@@ -1756,7 +1756,7 @@ Dim oLibrary As mxMapsLibrary
 
 '---- no IsOpen guard, on purpose : the twin resolver SheetByCodeName opens what it needs, and
 '     a library that is merely closed must not read as absent. Safe here - the three callers
-'     (mxMapSourceSheet twice, xdevMapshaper) all resolve a source on demand, none of them
+'     (mxMapSourceSheet twice, xdevImportSVG) all resolve a source on demand, none of them
 '     sits on the start-up or probing path that made Ctrl+N loop
     For Each oLibrary In ciLibraries
         Set SheetByName = oLibrary.SheetByName(sSheetName)
@@ -2050,7 +2050,7 @@ End Function
 '-- Prerequisites : no modal form displayed when the sheet is a library's (mxMapsSheets>SetSheetCodeName)
 '-- Invoked       : mxMaps>AddNewMapSourceSheet, >ProcessMapSources ;
 '                   mxMapsGroupsListSheet>GenerateGroupsListFromMatrix, >StartGroupsListModification ;
-'                   xdevMapshaper>BuildSourcesFromArgSheet
+'                   xdevImportSVG>BuildSourcesFromArgSheet
 '-- Args          : oSourceSheet - the template or library sheet to spawn a copy from
 '-- Returns       : the working copy created in the ActiveWorkbook
 '-- N.B           : the codename is free in every library, so MoveSheetToLibrary can keep it

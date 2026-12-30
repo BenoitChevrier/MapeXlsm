@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -139,8 +139,6 @@ Attribute VB_Exposed = True
 '                                        ByRef dblTop As Double, ByRef dblLeft As Double, _
 '                                        ByRef dblBottom As Double, _
 '                                        ByRef dblRight As Double)                      : folds one shape into a running bounding box
-' Public  ProtectMapSheet               ()                                              : locks the map group and protects the sheet - the state the file is saved in
-' Public  UnprotectMapSheet             ()                                              : back to the working state, when the add-in drives the session
 '
 ' === Levels ===
 ' Public  GetMaxLevel                   () As Integer                                   : max sector level
@@ -258,8 +256,6 @@ Private csStoredLibFile                 As String
 '----- Class constants
 ' N.B: constant. By default, map is drawn with only one layer of sectors. More could be added later.
 Private Const ciDEFAULTSECTORSLAYERSCOUNT As Integer = 1 'TOIMPROVE(feat.): sectors layers
-'-- the AllowEditRanges entry that keeps the cells usable under Contents protection
-Private Const csPROTECT_EDITRANGE       As String = "WholeSheet"
 
 
 '----------------------------------------------------------
@@ -2342,74 +2338,6 @@ Private Sub AccumulateBounds( _
         If oShape.top + oShape.Height > dblBottom Then dblBottom = oShape.top + oShape.Height
         If oShape.Left + oShape.Width > dblRight Then dblRight = oShape.Left + oShape.Width
     End If
-
-End Sub
-
-'----------------------------------------------------------
-'-- Purpose       : Locks the map group and protects the sheet. This is the state a map file is
-'                   saved in, and the only defence that survives the add-in's absence : a map
-'                   opened without MapeXlsm has no watcher, no refusal and no render
-'-- Prerequisites : the map is drawn
-'-- Invoked       : mxMaps>SetWorkbookMapsProtection
-'-- N.B           : the cells stay fully usable : a map sheet is a worksheet, and its data must
-'                   be editable under protection - hence the AllowEditRanges entry over Cells
-'-- N.B           : no password. One would sit in addin\vba\ on GitHub, and an Excel sheet password
-'                   breaks in seconds anyway. The point is not a lock : it is that deleting the
-'                   credits box stops being a keystroke and becomes a deliberate act
-'-- N.B           : the credits notice goes on this map's sheet, never on ActiveSheet : a workbook may
-'                   close on another one
-'----------------------------------------------------------
-Public Sub ProtectMapSheet()
-
-    On Error GoTo ErrH:
-
-Dim oSheet  As Worksheet
-
-    If Not ThisWorkbook.Maps.MapsLicence.MapsMustBeProtected Then Exit Sub
-
-    Set oSheet = Me.MapSheet
-    If oSheet Is Nothing Then Exit Sub
-
-    If oSheet.ProtectContents Then Exit Sub  'already in the saved state
-
-    ThisWorkbook.Maps.MapsSheets.AddMapDisclaimer oSheet
-
-    '-- tolerant : an entry of that name already there is the nominal case on a re-save
-    On Error Resume Next
-    oSheet.Protection.AllowEditRanges.Add Title:=csPROTECT_EDITRANGE, Range:=oSheet.Cells
-    On Error GoTo ErrH:
-
-    oSheet.Protect DrawingObjects:=True, Contents:=True, Scenarios:=True, _
-        AllowFormattingCells:=True, AllowFormattingColumns:=True, AllowFormattingRows:=True, _
-        AllowInsertingColumns:=True, AllowInsertingRows:=True, AllowInsertingHyperlinks:=True, _
-        AllowDeletingColumns:=True, AllowDeletingRows:=True, AllowSorting:=True, _
-        AllowFiltering:=True, AllowUsingPivotTables:=True
-
-    Exit Sub
-
-ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "mxMap.ProtectMapSheet", Err.Description, Erl
-
-End Sub
-
-'----------------------------------------------------------
-'-- Purpose       : Frees this map's sheet - the working state, when the add-in drives the session again
-'-- Prerequisites : none
-'-- Invoked       : mmodCustomRibbon>RCbShapesEventsWatchOnAction
-'-- Args          : none
-'-- N.B           : the sheet operation itself is mxMapsSheets>UnprotectSheet, which must run before
-'                   any map is loaded
-'----------------------------------------------------------
-Public Sub UnprotectMapSheet()
-
-    On Error GoTo ErrH:
-
-    ThisWorkbook.Maps.MapsSheets.UnprotectSheet Me.MapSheet
-    
-    Exit Sub
-
-ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "mxMap.UnprotectMapSheet", Err.Description, Erl
 
 End Sub
 

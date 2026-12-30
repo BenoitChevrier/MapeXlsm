@@ -1,15 +1,15 @@
-Attribute VB_Name = "xdevApplyCodeEdits"
+Attribute VB_Name = "xdevImportCodeEdits"
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
 
 '------------------------------------------------------------------------------
 '
-' Module name   : xdevApplyCodeEdits
+' Module name   : xdevImportCodeEdits
 ' Purpose       : Dev-only. Applies a file of text edits to the code modules of this project, through
 '                 the VBE : each edit replaces a block of whole lines, found by its content, never by
 '                 a line number. Every edit is first played in memory, in order : one block missing
@@ -32,7 +32,7 @@ Attribute VB_Name = "xdevApplyCodeEdits"
 '--------------------------------------
 ' Methods
 '--------------------------------------
-' Public  xdevApplyCodeEdits        ([sFile])                               : plays the edits in memory, then applies them ; a report
+' Public  ApplyCodeEdits            ([sFile])                               : plays the edits in memory, then applies them ; a report
 ' Private ReadEdits                 (sFile) As Collection                   : the edits of the file, each Array(module, range?, before(), after())
 ' Private ModuleLines               (sModule) As Variant                    : the lines of a code module, 0-based
 ' Private LocateEdit                (avLines, vEdit, lStart, lCount)        : the position of an edit's block ; raises unless found once
@@ -100,12 +100,12 @@ Dim sModules    As String
         sModules = sModules & vbCrLf & "  " & CStr(vModule)
     Next vModule
     MsgBox cEdits.Count & " edits applied, in :" & sModules & vbCrLf & vbCrLf & "Export the sources now.", _
-           vbInformation, "xdevApplyCodeEdits"
+           vbInformation, "xdevImportCodeEdits"
 
     Exit Sub
 
 ErrH:
-    fmodErrors_DisplayError Err.Number, Err.Source, "xdevApplyCodeEdits.ApplyCodeEdits", Err.Description, Erl
+    fmodErrors_DisplayError Err.Number, Err.Source, "xdevImportCodeEdits.ApplyCodeEdits", Err.Description, Erl
 
 End Sub
 
@@ -132,14 +132,14 @@ Private Sub ReleaseMapsAndAppEvents()
     Exit Sub
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevApplyCodeEdits.ReleaseMapsAndAppEvents", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportCodeEdits.ReleaseMapsAndAppEvents", Err.Description, Erl
 
 End Sub
 
 '----------------------------------------------------------
 '-- Purpose       : Reads the edits of a file
 '-- Prerequisites : none
-'-- Invoked       : Me>xdevApplyCodeEdits
+'-- Invoked       : Me>ApplyCodeEdits
 '-- Args          : sFile - the edits file
 '-- Returns       : a collection of Array(module, range?, before lines, after lines)
 '-- N.B           : a marker out of place raises, with its line number in the file
@@ -157,7 +157,7 @@ Dim sLine       As String
 Dim sModule     As String
 Dim bRange      As Boolean
 
-    If Len(Dir$(sFile)) = 0 Then Err.Raise vbObjectError + 980, "xdevApplyCodeEdits.ReadEdits", _
+    If Len(Dir$(sFile)) = 0 Then Err.Raise vbObjectError + 980, "xdevImportCodeEdits.ReadEdits", _
         "Edits file not found : " & sFile
 
     Set ReadEdits = New Collection
@@ -174,11 +174,11 @@ Dim bRange      As Boolean
                     If bRange Then sModule = Trim$(Left$(sModule, Len(sModule) - Len(csKIND_RANGE)))
                     lState = 1
                 ElseIf Len(Trim$(sLine)) > 0 Then
-                    Err.Raise vbObjectError + 981, "xdevApplyCodeEdits.ReadEdits", _
+                    Err.Raise vbObjectError + 981, "xdevImportCodeEdits.ReadEdits", _
                         "Line " & lLine & " : text outside an edit."
                 End If
             Case 1
-                If sLine <> csMARK_BEFORE Then Err.Raise vbObjectError + 981, "xdevApplyCodeEdits.ReadEdits", _
+                If sLine <> csMARK_BEFORE Then Err.Raise vbObjectError + 981, "xdevImportCodeEdits.ReadEdits", _
                     "Line " & lLine & " : " & csMARK_BEFORE & " expected."
                 Set cBefore = New Collection
                 lState = 2
@@ -192,7 +192,7 @@ Dim bRange      As Boolean
             Case 3
                 If sLine = csMARK_END Then
                     If cBefore.Count = 0 Or (bRange And cBefore.Count <> 2) Then _
-                        Err.Raise vbObjectError + 981, "xdevApplyCodeEdits.ReadEdits", _
+                        Err.Raise vbObjectError + 981, "xdevImportCodeEdits.ReadEdits", _
                             "Line " & lLine & " : the edit of " & sModule & " has no block, or a range without its two lines."
                     ReadEdits.Add Array(sModule, bRange, LinesArray(cBefore), LinesArray(cAfter))
                     lState = 0
@@ -204,7 +204,7 @@ Dim bRange      As Boolean
     Close #iFile
     iFile = 0
 
-    If lState <> 0 Then Err.Raise vbObjectError + 981, "xdevApplyCodeEdits.ReadEdits", _
+    If lState <> 0 Then Err.Raise vbObjectError + 981, "xdevImportCodeEdits.ReadEdits", _
         "The file ends inside an edit of " & sModule & "."
 
     Exit Function
@@ -216,14 +216,14 @@ ErrH:
     sErrDesc = Err.Description
     lErrLine = Erl
     If iFile <> 0 Then Close #iFile
-    fmodErrors_RaiseError lErrN, sErrSrc, "xdevApplyCodeEdits.ReadEdits", sErrDesc, lErrLine
+    fmodErrors_RaiseError lErrN, sErrSrc, "xdevImportCodeEdits.ReadEdits", sErrDesc, lErrLine
 
 End Function
 
 '----------------------------------------------------------
 '-- Purpose       : The lines of a code module
 '-- Prerequisites : VBIDE trust access
-'-- Invoked       : Me>xdevApplyCodeEdits, >ApplyToModule
+'-- Invoked       : Me>ApplyCodeEdits, >ApplyToModule
 '-- Args          : sModule - the component name
 '-- Returns       : a 0-based array of the lines ; an empty array for an empty module
 '----------------------------------------------------------
@@ -237,7 +237,7 @@ Dim lCount      As Long
     On Error Resume Next
     Set oComponent = ThisWorkbook.VBProject.VBComponents(sModule)
     On Error GoTo ErrH:
-    If oComponent Is Nothing Then Err.Raise vbObjectError + 982, "xdevApplyCodeEdits.ModuleLines", _
+    If oComponent Is Nothing Then Err.Raise vbObjectError + 982, "xdevImportCodeEdits.ModuleLines", _
         "No component " & sModule & " in this project."
 
     lCount = oComponent.CodeModule.CountOfLines
@@ -250,7 +250,7 @@ Dim lCount      As Long
     Exit Function
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevApplyCodeEdits.ModuleLines", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportCodeEdits.ModuleLines", Err.Description, Erl
 
 End Function
 
@@ -285,7 +285,7 @@ Dim bSame       As Boolean
                 lStart = lLine
             End If
         Next lLine
-        If lHits <> 1 Then Err.Raise vbObjectError + 983, "xdevApplyCodeEdits.LocateEdit", _
+        If lHits <> 1 Then Err.Raise vbObjectError + 983, "xdevImportCodeEdits.LocateEdit", _
             vEdit(clEDIT_MODULE) & " : the first line of the range is found " & lHits & " times : " & avBefore(0)
         For lLine = lStart To UBound(avLines)
             If avLines(lLine) = avBefore(1) Then
@@ -293,7 +293,7 @@ Dim bSame       As Boolean
                 Exit Sub
             End If
         Next lLine
-        Err.Raise vbObjectError + 983, "xdevApplyCodeEdits.LocateEdit", _
+        Err.Raise vbObjectError + 983, "xdevImportCodeEdits.LocateEdit", _
             vEdit(clEDIT_MODULE) & " : the last line of the range is not found after its first : " & avBefore(1)
     End If
 
@@ -311,20 +311,20 @@ Dim bSame       As Boolean
             lStart = lLine
         End If
     Next lLine
-    If lHits <> 1 Then Err.Raise vbObjectError + 983, "xdevApplyCodeEdits.LocateEdit", _
+    If lHits <> 1 Then Err.Raise vbObjectError + 983, "xdevImportCodeEdits.LocateEdit", _
         vEdit(clEDIT_MODULE) & " : the block is found " & lHits & " times : " & avBefore(0)
 
     Exit Sub
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevApplyCodeEdits.LocateEdit", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportCodeEdits.LocateEdit", Err.Description, Erl
 
 End Sub
 
 '----------------------------------------------------------
 '-- Purpose       : The lines of a module once an edit is applied, in memory
 '-- Prerequisites : none
-'-- Invoked       : Me>xdevApplyCodeEdits
+'-- Invoked       : Me>ApplyCodeEdits
 '-- Args          : avLines - the module lines, 0-based ; vEdit - the edit
 '-- Returns       : the new lines, 0-based
 '----------------------------------------------------------
@@ -355,14 +355,14 @@ Dim lLine   As Long
     Exit Function
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevApplyCodeEdits.EditedLines", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportCodeEdits.EditedLines", Err.Description, Erl
 
 End Function
 
 '----------------------------------------------------------
 '-- Purpose       : Applies one edit to its code module, in place
 '-- Prerequisites : VBIDE trust access
-'-- Invoked       : Me>xdevApplyCodeEdits
+'-- Invoked       : Me>ApplyCodeEdits
 '-- Args          : vEdit - the edit
 '-- N.B           : located again on the live module : an earlier edit may have moved its lines
 '----------------------------------------------------------
@@ -383,7 +383,7 @@ Dim lCount      As Long
     Exit Sub
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevApplyCodeEdits.ApplyToModule", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportCodeEdits.ApplyToModule", Err.Description, Erl
 
 End Sub
 
@@ -414,7 +414,7 @@ Dim lLine       As Long
     Exit Function
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevApplyCodeEdits.LinesArray", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevImportCodeEdits.LinesArray", Err.Description, Erl
 
 End Function
 

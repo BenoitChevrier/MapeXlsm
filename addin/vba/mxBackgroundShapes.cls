@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -1219,15 +1219,19 @@ Dim sSep        As String
         If Len(sLicence) > 0 Then sData = sData & " (" & sLicence & ")"
     End If
 
-'---- the regime : the product mention, and the personal-use line when no licence
-'     answers for this copy - a licensee whose licence does not cover this release gets the
-'     mention back, never this line
+'---- the regime : the product mention, then the personal-use line when no licence answers for
+'     this copy, or the evaluation line under a trial code - a licensee whose licence does not
+'     cover this release gets the mention back, never one of these lines
     With ThisWorkbook.Maps.MapsLicence
         If .ShowsProductMention Then
             sRegime = ThisWorkbook.Maps.MapsLocalizer.GetText( _
                           "PJT_MAPSLICN_OBJ_LBEL_PRODUCTMENTION", sLang)
         End If
-        If Not .IsValid Then
+        If .LicenceType = peOBJ_MXTPES_LICTYPE_TRIAL Then
+            If Len(sRegime) > 0 Then sRegime = sRegime & sSep
+            sRegime = sRegime & ThisWorkbook.Maps.MapsLocalizer.GetText( _
+                                    "PJT_MAPSLICN_OBJ_LBEL_TRIALUNTIL", sLang) & " " & .UpdatesUntil
+        ElseIf Not .IsValid Then
             If Len(sRegime) > 0 Then sRegime = sRegime & sSep
             sRegime = sRegime & ThisWorkbook.Maps.MapsLocalizer.GetText( _
                                     "PJT_MAPSLICN_OBJ_LBEL_PERSONALUSE", sLang)

@@ -26,9 +26,9 @@ automatically, needs a manual download, or is frozen.
    chains they read. Each chain writes its GeoJSON into its own folder of the prepared folder.
 3. **Import a source**, in Excel with the dev add-in (see `dist/BUILDING.md`, it runs from `_workbench\`) :
    - open `MapeXlsm_SourcesBuild.xlsx`, tick `Build?` on one row, and run
-     `xdevMapshaper.BuildSourcesFromArgSheet`. It builds the source sheet inside this workbook, checks it
+     `xdevImportSVG.BuildSourcesFromArgSheet`. It builds the source sheet inside this workbook, checks it
      and draws a test map ; the paths of the sheet start from the geodata root ;
-   - run `xdevMapshaper.SetTargetLibraryToProduct` (once per Excel session), then the ribbon's `Import`
+   - run `xdevImportSVG.SetTargetLibraryToProduct` (once per Excel session), then the ribbon's `Import`
      button, which moves the sheet into the product library ;
    - close `MapeXlsm_SourcesBuild.xlsx` without saving : the built sheets do not belong in it.
 4. **Regenerate the lineage** after any change : `python lineage.py`. It also writes
@@ -47,7 +47,7 @@ The root is the `MAPEXLSM_GEODATA` environment variable when it is set ; otherwi
   3. Prepared geojsons/     one folder per chain, named after its folder here
 ```
 
-These names are a contract : `_common/paths.py` declares them for Python, and `xdevMapshaper.GeodataRoot`
+These names are a contract : `_common/paths.py` declares them for Python, and `xdevImportSVG.GeodataRoot`
 repeats `MAPEXLSM_GEODATA` and `2. Raw geodata sources` for VBA. A rename is made in both places.
 
 ## Layout of this folder

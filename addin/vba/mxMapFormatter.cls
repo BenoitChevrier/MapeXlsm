@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -127,7 +127,7 @@ End Property
 '-- Purpose       : Re-stacks every layer's shapes to the front in key order, then stores
 '                   the fresh z-positions back into each layer
 '-- Prerequisites : Me>ParentMap>Layers and MapShapes are loaded
-'-- Invoked       : xdevUtils>wk101
+'-- Invoked       : none : a dev tool, called by hand on the active map
 '-- Args          : none
 '----------------------------------------------------------
 Public Sub Order()

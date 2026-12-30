@@ -87,7 +87,7 @@ rebuilds automatically, is in **[scripts/geodata/LINEAGE.md](scripts/geodata/LIN
 
 ## License
 
-MapeXlsm is distributed under the **MapeXlsm License 1.0** (SPDX: `LicenseRef-MapeXlsm-1.0`),
+MapeXlsm is distributed under the **MapeXlsm License 1.1** (SPDX: `LicenseRef-MapeXlsm-1.1`),
 a text derived from the PolyForm Noncommercial License 1.0.0 but distinct from it — see
 [LICENSE](LICENSE) and <https://mapexlsm.fr/licence>.
 
@@ -98,6 +98,8 @@ a text derived from the PolyForm Noncommercial License 1.0.0 but distinct from i
   on quote.
 - **Commercial use**, a company's internal use included, requires a commercial license at
   the published price: <https://mapexlsm.fr/tarifs>.
+- **Trial use** is free: an organization or a professional may evaluate the software for 30 days
+  from its first installation, without a code. The author may extend that period on request.
 
 Paid licenses are counted in seats and are perpetual. Each covers the releases published
 up to the date it states; a later release still runs in full, but maps drawn with it carry

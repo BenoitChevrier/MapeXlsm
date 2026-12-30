@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -155,6 +155,7 @@ Attribute VB_Exposed = True
 ' Private CheckDataSheetAgainstMap      ()                                              : says the data sheet changed since the map read it, offers the update
 '
 ' === Map sheets protection ===
+' Public  ProtectOpenWorkbooks          ()                                              : protects the maps of every open workbook - the add-in is leaving, they stay
 ' Public  SetWorkbookMapsProtection     (ByRef oWorkbook As Workbook, _
 '                                        ByVal bProtected As Boolean, _
 '                                        Optional ByRef cNewlyProtected As Collection)   : protects / unprotects every map sheet of a workbook ; lists what it protected
@@ -1956,17 +1957,60 @@ End Sub
 '--------------------------
 
 '----------------------------------------------------------
+'-- Purpose       : Protects the maps of every open workbook, with their credits notice : the add-in is being
+'                   unloaded, and a save made after that would write them free
+'-- Prerequisites : the application events sink is released
+'-- Invoked       : ThisWorkbook>Workbook_BeforeClose
+'-- Args          : none
+'-- N.B           : the active map is left first : its attributes are written while the model is still there, and
+'                   its watcher must not see the notice as a new shape
+'-- N.B           : a workbook without unsaved change keeps its Saved state : its file already holds the
+'                   protected maps, and Excel would otherwise ask to save a workbook the user did not touch
+'----------------------------------------------------------
+Public Sub ProtectOpenWorkbooks()
+
+    On Error GoTo ErrH:
+
+Dim oWorkbook   As Workbook
+Dim bWasSaved   As Boolean
+
+    For Each oWorkbook In Application.Workbooks
+        bWasSaved = oWorkbook.Saved
+
+        If Not Me.ActiveMap Is Nothing Then
+            If Not Me.ActiveMap.MapSheet Is Nothing Then
+                If Me.ActiveMap.MapSheet.Parent Is oWorkbook Then Me.LeaveActiveMap
+            End If
+        End If
+
+        '-- a map the user copied and never activated since has no codename, and would be missed
+        Me.MapsSheets.NameCopiedMaps oWorkbook
+        Me.SetWorkbookMapsProtection oWorkbook, True
+
+        If bWasSaved Then oWorkbook.Saved = True
+    Next oWorkbook
+
+    Exit Sub
+
+ErrH:
+    '-- never block the unloading : a failure is reported, not raised
+    fmodErrors_DisplayError Err.Number, Err.Source, "mxMaps.ProtectOpenWorkbooks", Err.Description, Erl
+
+End Sub
+
+'----------------------------------------------------------
 '-- Purpose       : Protects or unprotects every map sheet of a workbook, in one pass
 '-- Prerequisites : none
-'-- Invoked       : mxAppEventsManager>coAppEvent_WorkbookActivate, >coAppEvent_WorkbookBeforeClose,
+'-- Invoked       : Me>ProtectOpenWorkbooks ;
+'                   mxAppEventsManager>coAppEvent_WorkbookActivate, >coAppEvent_WorkbookBeforeClose,
 '                   >BeginSaveProtection ; mmodCustomRibbon>RCbRibbonOnLoad
 '-- Args          : oWorkbook        - the workbook to walk
 '                   bProtected       - True to write the saved state, False for the working state
 '                   cNewlyProtected  - [out, optional] when protecting : receives the sheets this call
 '                                      protected - not those already protected - so that a save frees
 '                                      exactly what it locked
-'-- N.B           : same idiom as RemoveAllWorkBookMaps - walk the sheets and resolve a map from
-'                   each, never the map collection : a map of another workbook must not be touched
+'-- N.B           : walks the sheets, never the map collection : a map of another workbook must not be
+'                   touched, and a map never activated in the session has no model at all
 '----------------------------------------------------------
 Public Sub SetWorkbookMapsProtection( _
     ByRef oWorkbook As Workbook, _
@@ -1975,25 +2019,15 @@ Public Sub SetWorkbookMapsProtection( _
 
     On Error GoTo ErrH:
 
-Dim oSheet          As Worksheet
-Dim mxMp            As mxMap
-Dim bWasProtected   As Boolean
+Dim oSheet  As Worksheet
 
     For Each oSheet In oWorkbook.Worksheets
         If Me.MapsSheets.IsAMapSheet(oSheet.CodeName) Then
             If bProtected Then
-                '-- protecting needs the map : the regime it reads lives on the model
-                Set mxMp = Me.MapForSheet(oSheet)
-                If Not mxMp Is Nothing Then
-                    bWasProtected = oSheet.ProtectContents
-                    mxMp.ProtectMapSheet
-                    If Not cNewlyProtected Is Nothing Then
-                        If (Not bWasProtected) And oSheet.ProtectContents Then cNewlyProtected.Add oSheet
-                    End If
+                If Me.MapsSheets.ProtectMapSheet(oSheet) Then
+                    If Not cNewlyProtected Is Nothing Then cNewlyProtected.Add oSheet
                 End If
             Else
-                '-- freeing needs only the sheet, and must not need more : this runs before the
-                '   maps are loaded, when MapForSheet still answers Nothing for every one of them
                 Me.MapsSheets.UnprotectSheet oSheet
             End If
         End If
@@ -2275,7 +2309,7 @@ End Function
 '-- Purpose       : Leaves the active map properly : attributes saved, watch stopped (Me>UnSetActiveMap),
 '                   then no active map
 '-- Prerequisites : none
-'-- Invoked       : Me>AddNewMapSheet ; mxAppEventsManager>coAppEvent_WorkbookActivate
+'-- Invoked       : Me>AddNewMapSheet, >ProtectOpenWorkbooks ; mxAppEventsManager>coAppEvent_WorkbookActivate
 '-- Args          : none
 '----------------------------------------------------------
 Public Sub LeaveActiveMap()

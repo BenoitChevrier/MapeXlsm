@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -127,7 +127,7 @@ Private Const clSVGCHECK_DEPTH_EXAMPLES As Long = 3
 '     TransformPath rounds what it writes to this many decimals : the source files carry 4 to 5, and a
 '     sector a few hundred units wide loses nothing visible at 1/10 000
 Private Const ciSVGTRANSFORM_DECIMALS As Integer = 4
-'     the path ids of the combo SVG that name a background layer, not a sector. xdevMapshaper writes them :
+'     the path ids of the combo SVG that name a background layer, not a sector. xdevImportSVG writes them :
 '     keep both in sync
 Private Const csSVGSENTINEL_PREFIX As String = "__"
 Private Const csSVGSENTINEL_OCEAN  As String = "__OCEAN__"
@@ -240,7 +240,7 @@ End Sub
 '-- Purpose       : Parses an SVG (paths carrying id="CODE") and fills the target sheet's
 '                   source table in the Coord_* format
 '-- Prerequisites : SVG exported by mapshaper with id-field=<uniform-length code>
-'-- Invoked       : Me>ImportSvgInteractive ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : Me>ImportSvgInteractive ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : mxSrcSht      - the map-source sheet to fill
 '                   vSvg          - path, or array of paths, to the .svg(s)
 '                   sLevelLabels  - level labels, "|"-separated, column M
@@ -1482,7 +1482,7 @@ End Function
 '----------------------------------------------------------
 '-- Purpose       : Reads a mapshaper labels CSV as a 2D array, UTF-8, cross-platform
 '-- Prerequisites : four fields per line, in this order : code, reference point, bbox, name
-'-- Invoked       : Me>ImportSvgInteractive ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : Me>ImportSvgInteractive ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : sPath - full path of the CSV
 '-- Returns       : a 1-based (n, 4) array : code | name | reference point | bbox ; Empty when
 '                   the file holds no usable line
@@ -1994,7 +1994,7 @@ End Function
 '                   and label, the back-frame geometry and - when the dump holds WGS84 bounds -
 '                   the geocoding settings
 '-- Prerequisites : mxSrcSht resolves the sheet being authored
-'-- Invoked       : Me>ImportSvgInteractive ; xdevMapshaper>BuildSourceFromGeoJson
+'-- Invoked       : Me>ImportSvgInteractive ; xdevImportSVG>BuildSourceFromGeoJson
 '-- Args          : mxSrcSht      - the source to georeference
 '                   sSvgText      - the SVG text of the drawing the -info describes
 '                   sInfo         - the whole "-info" text, both blocks (before and after -proj)

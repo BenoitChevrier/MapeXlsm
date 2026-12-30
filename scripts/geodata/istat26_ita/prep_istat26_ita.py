@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 # ******************************************************************************
 # MapeXlsm project - (c) B. Chevrier
-# SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-# Licensed under the MapeXlsm License 1.0
+# SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+# Licensed under the MapeXlsm License 1.1
 # https://mapexlsm.fr/licence
 # Third-party notices : see the NOTICE file
 # ******************************************************************************
@@ -21,7 +21,7 @@ Outputs, in this folder :
   istat26_ita_decor.geojson       the neighbouring countries, cut away where they overlap Italy, and the two
                                   foreign enclaves, San Marino and the Vatican : LAND overlay of the arg row
   istat26_ita_ocean.geojson       the sea, OCEAN overlay of the arg row : one feature, the projected box of the frame
-  istat26_ita_groups_reg.tsv      the provinces by region (IT-ISTAT-REG), for xdevMapshaper>SeedGroupsMatrixFromTsv
+  istat26_ita_groups_reg.tsv      the provinces by region (IT-ISTAT-REG), for xdevImportSVG>SeedGroupsMatrixFromTsv
   istat26_ita_groups_rip.tsv      the provinces by geographical area (IT-ISTAT-RIP), same use ; in both, the long
                                   label is the list's, the short one the Italian part of a bilingual label
 

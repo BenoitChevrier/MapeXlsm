@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -39,8 +39,9 @@ Attribute VB_Exposed = True
 '--------------------------------------
 ' Events (Class)
 '--------------------------------------
+' Workbook_AddinUninstall               ()                                              : Notes that the add-in is being unticked, for Workbook_BeforeClose
 ' Workbook_AfterSave                    (ByVal Success As Boolean)                      : Reports a successful save (dev trace)
-' Workbook_BeforeClose                  (Cancel As Boolean)                             : Releases the events sink, tears the model down, forgets the ribbon pointer
+' Workbook_BeforeClose                  (Cancel As Boolean)                             : Releases the events sink, protects the open maps when the add-in is unticked, tears the model down, forgets the ribbon pointer
 ' Workbook_BeforeSave                   (ByVal SaveAsUI As Boolean, Cancel As Boolean)  : Refuses any save outside the dev build (IsSavable), and says so
 ' Workbook_Open                         ()                                              : Initializes the app events manager and the add-in root class mxMaps
 '--------------------------------------
@@ -54,6 +55,7 @@ Private cpAppEvtMngr                    As mxAppEventsManager
 
 '----- Class variables
 Private ciIsDev                         As Integer      '0 = not probed yet (also after a VBA reset), 1 = user build, 2 = dev build
+Private cbIsUninstalling                As Boolean      'the add-in was just unticked in the Add-ins dialog : its workbooks stay open without it
 
 '----- Class constants
 ' custom-doc-property keys and build token ; MUST match the twins in xdevBuildAddIn
@@ -205,7 +207,10 @@ Private Sub Workbook_BeforeClose(Cancel As Boolean)
     If Not Me.Maps Is Nothing Then
         Me.Maps.MapsTranslationAuthoring.GuardTranslationMatrixOnClose Me, Cancel
         '-- the user cancelled the close : leave the model standing, or the add-in would be dead while Excel stays open (mxAppEventsManager does the same)
-        If Cancel Then Exit Sub
+        If Cancel Then
+            cbIsUninstalling = False
+            Exit Sub
+        End If
     End If
 
     '-- the close is now certain. The application events sink goes FIRST : WithEvents keeps it hooked
@@ -214,6 +219,9 @@ Private Sub Workbook_BeforeClose(Cancel As Boolean)
     Set cpAppEvtMngr = Nothing
 
     If Not Me.Maps Is Nothing Then
+        '-- the workbooks stay open without the add-in, and nothing will protect their maps any more. Not when
+        '   Excel quits : they are closed one by one, each through its own close event
+        If cbIsUninstalling Then Me.Maps.ProtectOpenWorkbooks
         Me.Maps.ShutDown
         Set Me.Maps = Nothing
     End If
@@ -251,8 +259,10 @@ Private Sub Workbook_AddinInstall()
 'Debug.Print "add-in install"
 End Sub
 
+'-- the add-in is unticked in the Add-ins dialog. Only noted here : Workbook_BeforeClose follows and does the work,
+'   once the close can no longer be cancelled
 Private Sub Workbook_AddinUninstall()
-'Debug.Print "add-in uninstall"
+    cbIsUninstalling = True
 End Sub
 
 
@@ -427,6 +437,12 @@ Private Function InterfaceLanguage(ByVal oLocalizer As mxMapsLocalizer, ByVal sL
     InterfaceLanguage = sLanguageKey
 
 End Function
+
+
+
+
+
+
 
 
 

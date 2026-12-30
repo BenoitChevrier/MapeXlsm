@@ -1,8 +1,8 @@
 Attribute VB_Name = "fmodErrorsFunctions"
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -14,7 +14,7 @@ Attribute VB_Name = "fmodErrorsFunctions"
 '                   Dev build : propagates an error up the call chain (RaiseError, called by every ErrH handler)
 '                               and shows it once at the top of the chain (DisplayError).
 '                   User build : one translated sentence for the user, the detail in a log
-' Depends on    :   ThisWorkbook, mxMapsLocalizer
+' Depends on    :   ThisWorkbook, mxMapsLocalizer, fmodFilesFunctions
 '
 '------------------------------------------------------------------------------
 
@@ -31,7 +31,8 @@ Attribute VB_Name = "fmodErrorsFunctions"
 ' Public  fmodErrors_RaiseError       (errorNo, sSrc, sProc, sDesc, lLineNo)            : re-raises the error to propagate it up the chain
 ' Public  fmodErrors_DisplayError     (errorNo, sSrc, sProc, sDesc, lLineNo)            : shows the error at the top of the chain ; User build : one sentence, detail logged
 ' Private ErrorLogPath                () As String                                      : the log file, next to the add-in ; "" when the add-in has no folder
-' Private WriteErrorLog               (sPath, sDetail) As Boolean                       : appends one entry to the log ; False when it cannot be written
+' Private FallbackLogPath             () As String                                      : the same file in the user's own folder ; "" where the platform has none
+' Private WriteErrorLog               (sPath, sDetail) As String                        : appends one entry to the log ; "" when written, else the reason
 ' Private UserErrorText               (sKey, sFallback, [errorNo], [sLog])              : a translated sentence, or its English fallback before translations load
 '--------------------------------------
 
@@ -41,6 +42,7 @@ Private Const msERR_ERRHDLNG_MSG_TEXT_ERRORLINENUMBER   As String = "Line number
 Private Const msERR_ERRHDLNG_MSG_TEXT_ERRORDESCRIPTION  As String = "Error "
 Private Const msERR_ERRHDLNG_MSG_TEXT_ERRORDESCRIPTION1 As String = "The following error has occured: #"
 Private Const msERR_ERRHDLNG_MSG_TEXT_ERRORDESCRIPTION2 As String = "Procedure: "
+Private Const msERR_ERRHDLNG_MSG_TEXT_LOGNOTWRITTEN     As String = "Log not written: "
 
 '-- User build : the detail goes to a log next to the add-in, one generation kept past the cap
 Private Const csERRORLOG_FILE                           As String = "MapeXlsm_errors.log"
@@ -94,7 +96,7 @@ Public Enum peERR_ERRHDL_CODENBRS
     peERR_ERRHDL_CODENBR_SETTINGNOTSTAMPED = vbObjectError + 823           'mxMapsTaxonomyCoverage>BuildSourcesGroups, mxMapSourceSheet>SetPaddedIDLengthFromSettings
     peERR_ERRHDL_CODENBR_GEOREFERENCINGFAILED = vbObjectError + 824        'mxMapsSvgImport>ImportSvgInteractive, >ApplySvgGeoreferencing
     peERR_ERRHDL_CODENBR_REFERENCEDATAINVALID = vbObjectError + 825        'mxMapsCodeSpacesSheet>LoadReferenceSheets
-    peERR_ERRHDL_CODENBR_CODESPACEENTRYUNKNOWN = vbObjectError + 826       'mxMapsCodeSpacesSheet>SpaceKey, >TypeKey ; xdevMapshaper>BuildSourceFromGeoJson
+    peERR_ERRHDL_CODENBR_CODESPACEENTRYUNKNOWN = vbObjectError + 826       'mxMapsCodeSpacesSheet>SpaceKey, >TypeKey ; xdevImportSVG>BuildSourceFromGeoJson
     peERR_ERRHDL_CODENBR_CODELISTINVALID = vbObjectError + 827             'mxMapsCodeListsSheet>BuildIndex, >SheetOf, >ReadSheet
     peERR_ERRHDL_CODENBR_CODELISTMISSING = vbObjectError + 828             'mxMapsCodeListsSheet>CodesOf
     peERR_ERRHDL_CODENBR_SVGIMPORTINCOMPLETE = vbObjectError + 829         'mxMapsSvgImport>ImportSvgInteractive
@@ -192,7 +194,8 @@ End Sub
 '-- N.B           : the dev build shows the whole detail. The User build appends it to a log and
 '                   shows one translated sentence with a short code and the log path ; an error
 '                   whose description is a sentence written for the user is shown as it is
-'-- N.B           : a log that cannot be written never hides an error : the detail is shown instead
+'-- N.B           : a log that cannot be written never hides an error : the entry goes to the user's own
+'                   folder, with the reason ; when that fails too, the detail and both reasons are shown
 '----------------------------------------------------------
 Public Sub fmodErrors_DisplayError( _
         ByVal errorNo As Long, _
@@ -203,6 +206,7 @@ Public Sub fmodErrors_DisplayError( _
 
 Dim sDetail     As String
 Dim sLogPath    As String
+Dim sLogFailure As String
 Dim sCode       As String
 
     ' A user cancellation is not an error : the rollback already ran, say so plainly
@@ -229,7 +233,18 @@ Dim sCode       As String
 
 '---- User build : the detail goes to the log first
     sLogPath = ErrorLogPath()
-    If Not WriteErrorLog(sLogPath, sDetail) Then
+    sLogFailure = WriteErrorLog(sLogPath, sDetail)
+
+'---- not written there : the user's own folder, and the entry says why
+    If Len(sLogFailure) > 0 Then
+        sDetail = sDetail & vbNewLine & vbNewLine & msERR_ERRHDLNG_MSG_TEXT_LOGNOTWRITTEN & sLogPath & " : " & sLogFailure
+        sLogPath = FallbackLogPath()
+        sLogFailure = WriteErrorLog(sLogPath, sDetail)
+    End If
+
+'---- written nowhere : the detail and both reasons are shown
+    If Len(sLogFailure) > 0 Then
+        sDetail = sDetail & vbNewLine & msERR_ERRHDLNG_MSG_TEXT_LOGNOTWRITTEN & sLogPath & " : " & sLogFailure
         MsgBox sDetail, vbExclamation, msERR_ERRHDLNG_MSG_TEXT_ERRORDESCRIPTION
         Exit Sub
     End If
@@ -251,8 +266,7 @@ Dim sCode       As String
 End Sub
 
 '----------------------------------------------------------
-'-- Purpose       : The error log, next to the add-in - beside MySources, a folder the user can
-'                   write to and send from
+'-- Purpose       : The error log, next to the add-in
 '-- Prerequisites : none
 '-- Invoked       : Me>fmodErrors_DisplayError
 '-- Returns       : the full path ; "" when the add-in has no folder
@@ -265,24 +279,49 @@ Private Function ErrorLogPath() As String
 End Function
 
 '----------------------------------------------------------
+'-- Purpose       : The second place for the error log : the user's own folder, created when missing
+'-- Prerequisites : none
+'-- Invoked       : Me>fmodErrors_DisplayError
+'-- Args          : none
+'-- Returns       : the full path ; "" where the platform has no such folder
+'-- N.B           : swallows its own failure on purpose : a folder that cannot be created makes the write
+'                   fail, and Me>WriteErrorLog answers why
+'----------------------------------------------------------
+Private Function FallbackLogPath() As String
+
+Dim sDir As String
+
+    On Error Resume Next
+    sDir = GetPersonalDir()
+    EnsureFolder sDir
+    On Error GoTo 0
+
+    If Len(sDir) > 0 Then FallbackLogPath = sDir & csERRORLOG_FILE
+
+End Function
+
+'----------------------------------------------------------
 '-- Purpose       : Appends one entry to the error log : time, versions, then the detail
 '-- Prerequisites : none
 '-- Invoked       : Me>fmodErrors_DisplayError
 '-- Args          : sPath   - the log file
 '                   sDetail - the error detail, as the dev build shows it
-'-- Returns       : True when the entry is written ; False otherwise
+'-- Returns       : "" when the entry is written ; the reason otherwise
 '-- N.B           : past clERRORLOG_MAXBYTES the file becomes ".old" (one generation kept) and the
 '                   log starts again
-'-- N.B           : swallows its own failure on purpose : the log is a second channel, and the
-'                   caller shows the full detail when it answers False - nothing is lost
+'-- N.B           : answers its own failure instead of raising it : the log is a second channel, and the
+'                   caller shows the full detail when no log can be written - nothing is lost
 '----------------------------------------------------------
-Private Function WriteErrorLog(ByVal sPath As String, ByVal sDetail As String) As Boolean
+Private Function WriteErrorLog(ByVal sPath As String, ByVal sDetail As String) As String
 
 Dim iFile As Integer
 
     On Error GoTo LogFailed:
 
-    If Len(sPath) = 0 Then Exit Function
+    If Len(sPath) = 0 Then
+        WriteErrorLog = "no folder"
+        Exit Function
+    End If
 
     If Len(Dir$(sPath)) > 0 Then
         If FileLen(sPath) > clERRORLOG_MAXBYTES Then
@@ -301,10 +340,10 @@ Dim iFile As Integer
     Print #iFile, sDetail
     Close #iFile
 
-    WriteErrorLog = True
     Exit Function
 
 LogFailed:
+    WriteErrorLog = "#" & Err.Number & " " & Err.Description & " (" & Erl & ")"
     On Error Resume Next
     If iFile <> 0 Then Close #iFile
 

@@ -1,8 +1,8 @@
 Attribute VB_Name = "xdevCodeFunctions"
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -195,7 +195,7 @@ Dim i           As Long, j As Long
     Exit Sub
 
 ErrH:
-    fmodErrors_RaiseError Err.Number, Err.Source, "xdevDocFunctions.xdevListClassTables", Err.Description, Erl
+    fmodErrors_RaiseError Err.Number, Err.Source, "xdevCodeFunctions.xdevListClassTables", Err.Description, Erl
 
 End Sub
 

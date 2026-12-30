@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 # ******************************************************************************
 # MapeXlsm project - (c) B. Chevrier
-# SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-# Licensed under the MapeXlsm License 1.0
+# SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+# Licensed under the MapeXlsm License 1.1
 # https://mapexlsm.fr/licence
 # Third-party notices : see the NOTICE file
 # ******************************************************************************
@@ -19,6 +19,7 @@ Usage
 -----
     python mx_licence_issue.py keygen
     python mx_licence_issue.py issue --name "ACME SARL" --seats 5 --until 2027-09-15
+    python mx_licence_issue.py issue --type TRIAL --name "ACME SARL" --until 2027-02-28
     python mx_licence_issue.py verify --code "Vj0xfEtJRD0x...."
     python mx_licence_issue.py vectors        # test data for the VBA staged self-test
 """
@@ -44,7 +45,9 @@ FIELD_ORDER = ('V', 'KID', 'TYPE', 'NAME', 'SEATS', 'UPDATES_UNTIL')
 FIELD_SPLIT = '|'          # ThisWorkbook.PROJECTFIELDSPLITTER
 PAIR_SPLIT = '='           # ThisWorkbook.PROJECTPAIRSPLITTER
 #     INSTITUTIONAL and COMMERCIAL grant the same rights : they differ only in who may hold one.
-TYPES = ('COMMERCIAL', 'INSTITUTIONAL')
+#     TRIAL is free and unlocks nothing : it is the written extension of an evaluation, and its
+#     UPDATES_UNTIL is the end of that evaluation. Releases up to 0.994 refuse it as unknown.
+TYPES = ('COMMERCIAL', 'INSTITUTIONAL', 'TRIAL')
 #     The licence code is two standard Base64 parts joined by a dot :
 #         b64(payload utf-8) + "." + b64(signature)
 #     Being pure ASCII, it survives a mail client, a clipboard and a VBA textbox, any of which could
@@ -188,7 +191,7 @@ def verify(args):
 
 # ================================================================ vectors
 def vectors(args):
-    """Test data for xdevCryptoTests : each VBA layer (base64, SHA-256, modular exponentiation,
+    """Test data for fmodCryptoFunctions>xdevTestCryptoAll : each VBA layer (base64, SHA-256, modular exponentiation,
     PKCS#1 padding) is checked on its own, in order, so the first failing layer is named.
     """
     path = _refuse_inside_repo(args.key)
@@ -280,7 +283,8 @@ def main():
     s = sub.add_parser('issue', help='sign one licence')
     s.add_argument('--name', required=True)
     s.add_argument('--seats', type=int, default=1)
-    s.add_argument('--until', required=True, help='YYYY-MM-DD')
+    s.add_argument('--until', required=True,
+                   help='YYYY-MM-DD : last covered release date, or the end of a TRIAL')
     s.add_argument('--type', default='COMMERCIAL', choices=TYPES)
     s.add_argument('--kid', type=int, default=1)
     s.add_argument('--out', help='also write the code to this file')

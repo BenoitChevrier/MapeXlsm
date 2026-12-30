@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -123,7 +123,7 @@ End Enum
 '-- Prerequisites : no other matrix is being edited ; the owner is user-editable
 '-- Invoked       : mxMaps>ProcessMapSources ; mxMapsGroupsListSheet>GenerateGroupsListFromMatrix,
 '                   >ProcessGroupsLists ; mxMapSourceSheet>FinalizeMapSource ;
-'                   xdevMapshaper>BuildTranslationMatrixForImportedSource
+'                   xdevImportSVG>BuildTranslationMatrixForImportedSource
 '-- Args          : eType          - peOBJ_MTYPES_SHTTYPE_MAPSOURCETRANSLATION or
 '                                    peOBJ_MTYPES_SHTTYPE_GROUPSTRANSLATION
 '                   sOwnerCodeName - codename of the owning source or groups list

@@ -9,8 +9,8 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 '******************************************************************************
 ' MapeXlsm project - (c) B. Chevrier
-' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.0
-' Licensed under the MapeXlsm License 1.0
+' SPDX-License-Identifier: LicenseRef-MapeXlsm-1.1
+' Licensed under the MapeXlsm License 1.1
 ' https://mapexlsm.fr/licence
 ' Third-party notices : see the NOTICE file
 '******************************************************************************
@@ -69,6 +69,7 @@ Attribute VB_Exposed = True
 '                                        ByRef oOrigin As Object) As Boolean            : True when a sheet's tab name says it is a copy of another
 ' Private NameWithoutCopyNumber         (ByVal sSheetName As String) As String          : "Data" for "Data (2)"
 ' Private OpenHiddenIde                 ()                                              : opens the VBA editor and hides it : Excel then creates the sheets' modules
+' Public  IsIdeVisible                  () As Boolean                                   : True when the VBA editor's window is shown
 ' Private IdeWindow                     () As LongPtr                                   : the window of this Excel's VBA editor, 0 when it has none
 '
 ' === Type predicates ===
@@ -126,8 +127,9 @@ Attribute VB_Exposed = True
 '                                        ByRef oSource As Object)                       : replaces a sheet's content, keeping its identity
 '
 ' === Protection ===
+' Public  ProtectMapSheet               (ByRef oSheet As Worksheet) As Boolean          : protects a map sheet, with its credits notice - the state the file is saved in
 ' Public  UnprotectSheet                (ByRef oSheet As Worksheet)                     : lifts a sheet's protection and takes its credits notice off
-' Public  AddMapDisclaimer              (ByRef oSheet As Worksheet)                     : puts the credits notice on a map sheet (idempotent)
+' Private AddMapDisclaimer              (ByRef oSheet As Worksheet)                     : puts the credits notice on a map sheet (idempotent)
 ' Private RemoveMapDisclaimer           (ByRef oSheet As Worksheet)                     : takes the credits notice off, when there is one
 ' Private MapDisclaimerOf               (ByVal oSheet As Worksheet) As Shape            : the sheet's credits notice, or Nothing (tolerant)
 '--------------------------------------'--------------------------------------
@@ -177,6 +179,8 @@ Private Const clSW_HIDE                             As Long = 0
 Private Const csCODENAME_LOCSTRINGS                 As String = "LocalizedStrings"
 '-- The credits notice a protected map sheet carries
 Private Const csDISCLAIMER_SHAPENAME                As String = "mxDisclaimer"
+'-- The AllowEditRanges entry that keeps the cells usable under Contents protection
+Private Const csPROTECT_EDITRANGE                   As String = "WholeSheet"
 
 '----------------------------------------------------------
 ' Public enumerations
@@ -480,8 +484,8 @@ End Sub
 '-- Purpose       : Names every drawn map of a workbook left without a codename, so that the file on disk
 '                   never holds one
 '-- Prerequisites : none
-'-- Invoked       : mxAppEventsManager>coAppEvent_WorkbookBeforeSave
-'-- Args          : oWbk - the workbook about to be saved
+'-- Invoked       : mxAppEventsManager>coAppEvent_WorkbookBeforeSave ; mxMaps>ProtectOpenWorkbooks
+'-- Args          : oWbk - the workbook about to be saved, or left without the add-in
 '----------------------------------------------------------
 Public Sub NameCopiedMaps(ByRef oWbk As Workbook)
 
@@ -610,7 +614,7 @@ Private Sub OpenHiddenIde()
 #Else
 Dim bWasVisible As Boolean
 
-    If IdeWindow() <> 0 Then bWasVisible = (IsWindowVisible(IdeWindow()) <> 0)
+    bWasVisible = IsIdeVisible()
     Application.CommandBars.FindControl(id:=clIDE_COMMANDID).Execute
     If Not bWasVisible Then
         If IdeWindow() <> 0 Then ShowWindow IdeWindow(), clSW_HIDE
@@ -623,6 +627,28 @@ ErrH:
     fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.OpenHiddenIde", Err.Description, Erl
 
 End Sub
+
+'----------------------------------------------------------
+'-- Purpose       : Whether the VBA editor's window is shown
+'-- Prerequisites : none
+'-- Invoked       : Me>OpenHiddenIde ; mxMapShapesEventsWatch>WatchContext
+'-- Args          : none
+'-- Returns       : True when it is shown ; False when hidden, never opened, or on Mac
+'----------------------------------------------------------
+Public Function IsIdeVisible() As Boolean
+
+    On Error GoTo ErrH:
+
+#If Not Mac Then
+    If IdeWindow() <> 0 Then IsIdeVisible = (IsWindowVisible(IdeWindow()) <> 0)
+#End If
+
+    Exit Function
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.IsIdeVisible", Err.Description, Erl
+
+End Function
 
 #If Mac Then
 #Else
@@ -762,7 +788,7 @@ End Function
 '-- Invoked       : Me>IsAMapeXlsmSheet, >IsSheetOfType ; mmodCustomMenus>RCbCustomizedDelete ;
 '                   mmodCustomRibbon>RCbNewGroupsListGetVisible, >RCbHandleGroupsListsGetVisible ;
 '                   mxMapsGroupsListSheet>ControlGroupsMatrix, >PickGroupsTaxonomyNode ;
-'                   xdevMapshaper>SeedGroupsMatrixFromTsv
+'                   xdevImportSVG>SeedGroupsMatrixFromTsv
 '-- Args          : sSheetCodeName - the codename
 '-- Returns       : Boolean
 '----------------------------------------------------------
@@ -1024,7 +1050,7 @@ End Function
 '                   SetSheetByCodeName when absence is a legitimate state
 '-- Prerequisites : none
 '-- Invoked       : 16 procedures in 7 modules : Me (4), mxMapsGroupsListSheet (3), mxMapsTranslationAuthoring
-'                   (3), xdevMapshaper (3), mxMap (1), mxMapBackupSheet (1), mxMapSourceSheet (1)
+'                   (3), xdevImportSVG (3), mxMap (1), mxMapBackupSheet (1), mxMapSourceSheet (1)
 '-- Args          : oWbk         - workbook to search
 '                   sShtCodeName - sheet codename
 '-- Returns       : the worksheet ; never Nothing
@@ -1142,7 +1168,7 @@ End Function
 '-- Prerequisites : the template sheet exists in ThisWorkbook.
 '-- Invoked       : Me>SetNewSheet, >SourceTemplateSheet ; mxMaps>AddNewMapSourceSheet ;
 '                   mxMapsGroupsListSheet>GenerateGroupsListFromMatrix ;
-'                   xdevMapshaper>BuildSourcesFromArgSheet
+'                   xdevImportSVG>BuildSourcesFromArgSheet
 '-- Args          : eSheetType - sheet type whose template is wanted
 '-- Returns       : the template worksheet ; fails loud if missing
 '----------------------------------------------------------
@@ -1475,9 +1501,56 @@ ErrH:
 End Sub
 
 '----------------------------------------------------------
+'-- Purpose       : Protects a map sheet and puts its credits notice on it. This is the state a map file
+'                   is saved in, and the only defence that survives the add-in's absence : a map
+'                   opened without MapeXlsm has no watcher, no refusal and no render
+'-- Prerequisites : none ; the map may not be loaded
+'-- Invoked       : mxMaps>SetWorkbookMapsProtection
+'-- Args          : oSheet - the map sheet ; Nothing is tolerated
+'-- Returns       : True when this call protected the sheet ; False when the licence does not ask for it,
+'                   or when the sheet was already protected
+'-- N.B           : a sheet operation, like Me>UnprotectSheet : a map never activated in the session (a
+'                   hidden sheet, another tab) has no mxMap, and its file must be protected all the same
+'-- N.B           : the cells stay fully usable : a map sheet is a worksheet, and its data must
+'                   be editable under protection - hence the AllowEditRanges entry over Cells
+'-- N.B           : no password. One would sit in addin\vba\ on GitHub, and an Excel sheet password
+'                   breaks in seconds anyway. The point is not a lock : it is that deleting the
+'                   credits box stops being a keystroke and becomes a deliberate act
+'----------------------------------------------------------
+Public Function ProtectMapSheet(ByRef oSheet As Worksheet) As Boolean
+
+    On Error GoTo ErrH:
+
+    If oSheet Is Nothing Then Exit Function
+    If Not ThisWorkbook.Maps.MapsLicence.MapsMustBeProtected Then Exit Function
+    If oSheet.ProtectContents Then Exit Function  'already in the saved state
+
+    AddMapDisclaimer oSheet
+
+    '-- tolerant : an entry of that name already there is the nominal case on a re-save
+    On Error Resume Next
+    oSheet.Protection.AllowEditRanges.Add Title:=csPROTECT_EDITRANGE, Range:=oSheet.Cells
+    On Error GoTo ErrH:
+
+    oSheet.Protect DrawingObjects:=True, Contents:=True, Scenarios:=True, _
+        AllowFormattingCells:=True, AllowFormattingColumns:=True, AllowFormattingRows:=True, _
+        AllowInsertingColumns:=True, AllowInsertingRows:=True, AllowInsertingHyperlinks:=True, _
+        AllowDeletingColumns:=True, AllowDeletingRows:=True, AllowSorting:=True, _
+        AllowFiltering:=True, AllowUsingPivotTables:=True
+
+    ProtectMapSheet = True
+
+    Exit Function
+
+ErrH:
+    fmodErrors_RaiseError Err.Number, Err.Source, "mxMapsSheets.ProtectMapSheet", Err.Description, Erl
+
+End Function
+
+'----------------------------------------------------------
 '-- Purpose       : Lifts a sheet's protection, whatever its current state, and takes its credits notice off
 '-- Prerequisites : none
-'-- Invoked       : mxMaps>SetWorkbookMapsProtection ; mxMap>UnprotectMapSheet ;
+'-- Invoked       : mxMaps>SetWorkbookMapsProtection ;
 '                   mxAppEventsManager>EndSaveProtection
 '-- Args          : oSheet - the sheet to free ; Nothing is tolerated
 '-- N.B           : deliberately a sheet operation, not a map one : it has to run before the map
@@ -1504,14 +1577,14 @@ End Sub
 '-- Purpose       : Puts the credits notice on a map sheet - the slanted text a protected map carries, the
 '                   one sign of the add-in that travels with the file
 '-- Prerequisites : the sheet is not protected yet : a protected sheet refuses a new shape
-'-- Invoked       : mxMap>ProtectMapSheet
+'-- Invoked       : Me>ProtectMapSheet
 '-- Args          : oSheet - the map sheet
 '-- N.B           : on the sheet passed, never on ActiveSheet : a closing workbook is walked map by map,
 '                   and its active sheet may be a data sheet
 '-- N.B           : idempotent - a notice already there is left as it is
 '-- N.B           : English for every user : the recipient of a map file may not share the author's language
 '----------------------------------------------------------
-Public Sub AddMapDisclaimer(ByRef oSheet As Worksheet)
+Private Sub AddMapDisclaimer(ByRef oSheet As Worksheet)
 
     On Error GoTo ErrH:
 
